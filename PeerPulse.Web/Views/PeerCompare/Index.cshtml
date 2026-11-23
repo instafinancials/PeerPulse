@@ -3,10 +3,46 @@
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Comparison Report";
     ViewData["DashboardPage"] = "peer-compare";
+    ViewData["ComparisonDraftId"] = Model.Source.DraftId;
+    var selectedPageSize = Context.Request.Query["pageSize"].ToString() == "0"
+        ? 0 : Model.Source.PageSize;
 }
 <link rel="stylesheet" href="~/css/peer-compare.css" asp-append-version="true" />
 <div class="static-peer-report flex-1 pb-24 font-inter">
     @await Html.PartialAsync("_StaticReportHeader", Model)
+
+    @if (string.IsNullOrWhiteSpace(Model.Source.SearchInput))
+    {
+        <form method="get" asp-controller="PeerCompare" asp-action="Index" data-report-navigation
+              class="mb-5 flex flex-wrap items-center gap-3 text-sm no-print">
+            <input type="hidden" name="draftId" value="@Model.Source.DraftId" />
+            <input type="hidden" name="financialYear" value="@Model.selectedFinancialYear" />
+            <input type="hidden" name="page" value="1" />
+            <label for="pp-report-page-size" class="text-gray-600 dark:text-gray-300">Companies per page</label>
+            <select id="pp-report-page-size" name="pageSize"
+                    class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                @foreach (var size in new[] { 3, 4, 5, 10 })
+                {
+                    <option value="@size" selected="@(selectedPageSize == size)">@size</option>
+                }
+                @if (Model.Source.TotalPeers <= 10)
+                {
+                    <option value="0" selected="@(selectedPageSize == 0)">All (@Model.Source.TotalPeers)</option>
+                }
+            </select>
+            <button type="submit" class="rounded-lg bg-brand-primary-blue px-4 py-2 text-sm font-semibold text-white">Apply</button>
+            @if (Model.Source.TotalPeers > 10)
+            {
+                <span class="text-xs text-gray-500 dark:text-gray-400">Use pages to compare larger selections.</span>
+            }
+        </form>
+    }
+    else
+    {
+        <a asp-controller="PeerCompare" asp-action="Index" asp-route-draftId="@Model.Source.DraftId"
+           asp-route-pageSize="@selectedPageSize" asp-route-financialYear="@Model.selectedFinancialYear"
+           data-report-navigation class="mb-5 inline-block text-sm text-brand-primary-blue hover:underline">Show selected peers</a>
+    }
 
     @foreach (var item in Model.Source.Items.Where(i => i.Report is null))
     {
@@ -36,7 +72,7 @@
             @if (Model.Source.Page > 1)
             {
                 <a asp-action="Index" asp-route-draftId="@Model.Source.DraftId"
-                   asp-route-page="@(Model.Source.Page - 1)" asp-route-financialYear="@Model.selectedFinancialYear"
+                   asp-route-page="@(Model.Source.Page - 1)" asp-route-pageSize="@selectedPageSize" asp-route-financialYear="@Model.selectedFinancialYear"
                    data-report-navigation
                    class="rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">Previous</a>
             }
@@ -44,7 +80,7 @@
             @if (Model.Source.Page < Model.Source.TotalPages)
             {
                 <a asp-action="Index" asp-route-draftId="@Model.Source.DraftId"
-                   asp-route-page="@(Model.Source.Page + 1)" asp-route-financialYear="@Model.selectedFinancialYear"
+                   asp-route-page="@(Model.Source.Page + 1)" asp-route-pageSize="@selectedPageSize" asp-route-financialYear="@Model.selectedFinancialYear"
                    data-report-navigation class="rounded-xl bg-brand-primary-blue px-4 py-2 font-semibold text-white">Next</a>
             }
         </nav>

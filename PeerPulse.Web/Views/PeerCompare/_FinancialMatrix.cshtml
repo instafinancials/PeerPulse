@@ -34,7 +34,9 @@
             <div class="flex items-center gap-3 flex-wrap">
 
                 <form class="flex items-center gap-2 rounded-xl bg-white p-1.5 shadow-2xs border border-gray-300 dark:bg-gray-900 dark:border-gray-700" method="get" asp-action="Index" data-report-navigation="" data-report-year-form="">
-                    <input type="hidden" name="draftId" value="@Model.Source.DraftId"><input type="hidden" name="page" value="@Model.Source.Page"><span class="text-[11px] font-bold text-gray-500 uppercase tracking-wider pl-2">
+                    <input type="hidden" name="draftId" value="@Model.Source.DraftId"><input type="hidden" name="page" value="@Model.Source.Page">
+                    <input type="hidden" name="pageSize" value="@(Context.Request.Query["pageSize"].ToString() == "0" ? 0 : Model.Source.PageSize)">
+                    <input type="hidden" name="searchInput" value="@Model.Source.SearchInput"><span class="text-[11px] font-bold text-gray-500 uppercase tracking-wider pl-2">
                     Financial
                     Year:
                 </span>

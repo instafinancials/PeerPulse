@@ -59,17 +59,19 @@ public sealed class PeerCompareController : Controller
     [HttpGet("")]
     [HttpGet("Index")]
     public Task<IActionResult> Index(Guid draftId, int page = 1, string? searchInput = null,
-        string? financialYear = null, CancellationToken cancellationToken = default) =>
+        string? financialYear = null, int pageSize = 5,
+        CancellationToken cancellationToken = default) =>
         RunAsync("ReportPage", draftId, null, async (userId, ct) =>
-            View("Index", await LoadPageAsync(userId, draftId, page, searchInput, financialYear, ct)),
+            View("Index", await LoadPageAsync(userId, draftId, page, pageSize, searchInput, financialYear, ct)),
             cancellationToken);
 
     [HttpGet("ExportCsv")]
     public Task<IActionResult> ExportCsv(Guid draftId, int page = 1, string? searchInput = null,
-        string? financialYear = null, CancellationToken cancellationToken = default) =>
+        string? financialYear = null, int pageSize = 5,
+        CancellationToken cancellationToken = default) =>
         RunAsync("ExportCsv", draftId, null, async (userId, ct) =>
         {
-            var model = await LoadPageAsync(userId, draftId, page, searchInput, financialYear, ct);
+            var model = await LoadPageAsync(userId, draftId, page, pageSize, searchInput, financialYear, ct);
             if (model.selectedPeers.Count == 0)
                 throw new ComparisonReportException(ComparisonFailure.Unavailable, "No eligible report data is available for export.");
             var text = new StringBuilder("PeerPulse comparison report\r\n");
@@ -138,15 +140,26 @@ public sealed class PeerCompareController : Controller
     }
 
     private async Task<StaticComparisonViewModel> LoadPageAsync(int userId, Guid draftId,
-        int page, string? searchInput, string? financialYear, CancellationToken ct)
+        int page, int pageSize, string? searchInput, string? financialYear, CancellationToken ct)
     {
-        const int pageSize = 3;
+        if (pageSize is not (0 or 3 or 4 or 5 or 10))
+            throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
+                "Choose 3, 4, 5, 10, or All companies (up to 10).");
         if (page < 1)
             throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
                 "Page must be greater than zero.");
         _logger.LogInformation("Report page load started. Page={Page}; PageSize={PageSize}; HasSearch={HasSearch}",
             page, pageSize, !string.IsNullOrWhiteSpace(searchInput));
         var selection = await _service.GetSelectionAsync(userId, draftId, ct);
+        if (pageSize == 0)
+        {
+            if (selection.Peers.Count > 10)
+                throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
+                    "All companies is available for up to 10 selected peers. Use paged comparison for larger selections.");
+            pageSize = Math.Max(1, selection.Peers.Count);
+        }
+        _logger.LogInformation("Report paging resolved. Page={Page}; PageSize={PageSize}; TotalSelected={TotalSelected}",
+            page, pageSize, selection.Peers.Count);
         var preferences = selection.Preferences
             ?? throw new InvalidDataException("Saved report preferences are unavailable.");
         var items = new List<ComparisonReportItemViewModel>();
