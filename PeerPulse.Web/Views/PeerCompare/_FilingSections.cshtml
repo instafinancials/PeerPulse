@@ -1,0 +1,129 @@
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
+@using System
+@using System.Linq
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject Microsoft.Extensions.Options.IOptions<PeerPulse.Web.Models.Subscriptions.CompanyDocumentOptions> DocumentOptions
+<section id="section-filings" class="mb-10 scroll-mt-24">
+    <div class="pp-filings-heading">
+        <div><h3>1.5 Filing &amp; Compliance Status</h3><p>Filing dates and PDF access for each selected company.</p></div>
+        <span class="pp-plan-label">@Model.Access.PlanCode</span>
+    </div>
+    @{
+        var compactActions = new ViewDataDictionary(ViewData) { ["CompactPdfAction"] = true };
+    }
+    @if (Model.Access.CanViewFilingStatus)
+    {
+        <div class="pp-filing-access-summary" role="note">
+            @if (Model.Access.DocumentDownloadLimit == 0)
+            {
+                <span>Filing dates are included. PDF downloads require an upgrade or eligible purchase.</span>
+            }
+            else
+            {
+
+                <span>@Model.Access.DocumentDownloadLimit included download(s) per PDF. Select the PDF icon beside a filing date; a lock means upgrade or buy more.</span>
+            }
+            @if (Model.Access.DocumentDownloadLimit > 0 && !DocumentOptions.Value.DeliveryEnabled)
+            {
+                <span>PDF delivery is not connected yet; no new allowance is used while delivery is disabled.</span>
+            }
+        </div>
+    }
+    @foreach (var type in new[] { "balanceSheetFilings", "annualReturnFilings" })
+    {
+        var balance = type == "balanceSheetFilings";
+        var title = balance ? "1.5.1 Balance Sheet Filings (AOC-4 / AOC-4 XBRL)" : "1.5.2 Annual Return Filings (MGT-7 / MGT-7A)";
+        var years = Model.Access.CanViewFilingStatus ? Model.getDistinctFinancialYears(type) : new System.Collections.Generic.List<string>();
+        if (Model.Access.CanViewFilingStatus && Model.selectedPeers.Any(p => Model.GetFilings(p, "", type).Any())) { years.Add(""); }
+        <section class="pp-filing-panel" aria-labelledby="@(type + "-heading")">
+            <div class="pp-filing-panel-heading"><h4 id="@(type + "-heading")">@title</h4><span class="pp-plan-label">MCA filings</span></div>
+            <div class="pp-lock-table-wrap">
+                <table class="pp-lock-table pp-filing-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Financial year</th>
+                            @foreach (var peer in Model.selectedPeers)
+                            {
+                                <th scope="col">
+                                    <span class="pp-filing-company">@peer.company</span><small>@peer.cin</small>
+                                    @if (Model.Access.CanViewFilingStatus)
+                                    {
+                                        <span class="pp-filing-records">@Model.getFilingSummary(peer, type)</span>
+                                    }
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Access.CanViewFilingStatus)
+                        {
+                            <tr><td colspan="@(Model.selectedPeers.Count + 1)">Filing dates are locked by your current report permissions.</td></tr>
+                        }
+                        else if (years.Count == 0)
+                        {
+                            <tr><td colspan="@(Model.selectedPeers.Count + 1)" class="pp-filing-empty">No @(balance ? "balance-sheet" : "annual-return") filing records are currently available for this report.</td></tr>
+                        }
+                        @foreach (var year in years)
+                        {
+                            <tr>
+                                <th scope="row">@(year.Length == 0 ? "Financial year not recorded" : year)</th>
+                                @foreach (var peer in Model.selectedPeers)
+                                {
+                                    var rows = Model.GetFilings(peer, year, type).ToList();
+                                    <td>
+                                        @if (rows.Count == 0)
+                                        {
+                                            <span class="pp-filing-help">Unavailable</span>
+                                        }
+                                        @foreach (var row in rows)
+                                        {
+                                            <div class="pp-filing-cell">
+                                                <span class="pp-filing-date"><span class="pp-filing-date-check" aria-hidden="true">✓</span> @StaticComparisonViewModel.Or(row.dataOfFilling, "Date not recorded")</span>
+                                                @if (row.documentId is long documentId && Model.DocumentStatuses.TryGetValue(documentId, out var document))
+                                                {
+                                                    @await Html.PartialAsync("_DocumentActions", new global::PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.Source.DraftId, Model.GetEditablePeerId(peer), document), compactActions)
+                                                }
+                                                else if (!Model.Access.CanViewFilingDocuments)
+                                                {
+                                                    <button type="button" class="pp-pdf-button pp-pdf-locked pp-filing-icon no-print" data-report-buy data-buy-reason="plan" data-buy-label="@(balance ? "AOC-4 PDF downloads" : "Annual-return PDF downloads")" title="PDF locked on your plan. Upgrade or purchase access." aria-label="PDF locked on your plan. Upgrade or purchase access.">
+                                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+                                                        <span class="pp-visually-hidden">Locked · Upgrade</span>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    var unavailableMessage = row.documentId.HasValue ? "PDF status unavailable" : "No PDF linked to this filing date";
+                                                    <button type="button" class="pp-pdf-button pp-filing-icon no-print" disabled title="@unavailableMessage" aria-label="@unavailableMessage">
+                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M7 13h10M7 17h6" /></svg>
+                                                    </button>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(row.formType))
+                                                {
+                                                    <span class="pp-filing-form">@row.formType</span>
+                                                }
+                                                @if (row.source == "DocumentFilename")
+                                                {
+                                                    <small class="pp-visually-hidden">Filing date from PDF filename</small>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="pp-filing-footer no-print">
+                @foreach (var peer in Model.selectedPeers)
+                {
+                    var peerId = Model.GetEditablePeerId(peer);
+                    if (peerId > 0)
+                    {
+                        <a asp-controller="ReportDocuments" asp-action="Index" asp-route-draftId="@Model.Source.DraftId" asp-route-peerId="@peerId" asp-route-category="Annual Returns and Balance Sheet eForms" class="pp-pdf-button">Company PDFs: @peer.company</a>
+                    }
+                }
+            </div>
+        </section>
+    }
+</section>

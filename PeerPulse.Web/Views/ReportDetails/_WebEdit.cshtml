@@ -1,0 +1,27 @@
+@model ReportDetailEditModel
+<div class="pp-edit-grid">
+<div class="pp-edit-field"><label asp-for="Values.Website">Website URL</label>
+<input asp-for="Values.Website" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.Website" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.Title">Page title</label>
+<input asp-for="Values.Title" type="text" class="pp-edit-input" />
+<span asp-validation-for="Values.Title" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.Description">Meta description</label>
+<textarea asp-for="Values.Description" rows="4" class="pp-edit-input"></textarea>
+<span asp-validation-for="Values.Description" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.LinkedIn">LinkedIn URL</label>
+<input asp-for="Values.LinkedIn" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.LinkedIn" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.Facebook">Facebook URL</label>
+<input asp-for="Values.Facebook" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.Facebook" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.Twitter">Twitter / X URL</label>
+<input asp-for="Values.Twitter" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.Twitter" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.Instagram">Instagram URL</label>
+<input asp-for="Values.Instagram" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.Instagram" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.YouTube">YouTube URL</label>
+<input asp-for="Values.YouTube" type="url" class="pp-edit-input" />
+<span asp-validation-for="Values.YouTube" class="pp-edit-field-error"></span></div>
+</div>

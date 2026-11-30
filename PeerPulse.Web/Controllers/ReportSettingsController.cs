@@ -19,20 +19,29 @@ namespace PeerPulse.Web.Controllers;
 public sealed class ReportSettingsController : Controller
 {
     private readonly IReportSettingsStore _store;
+    private readonly ReportPolicyService _policy;
     private readonly ILogger<ReportSettingsController> _logger;
-    public ReportSettingsController(IReportSettingsStore store, ILogger<ReportSettingsController> logger)
-    {
-        _store = store;
-        _logger = logger;
-    }
+    public ReportSettingsController(IReportSettingsStore store, ILogger<ReportSettingsController> logger, ReportPolicyService policy)
+    { _store = store; _logger = logger; _policy = policy; }
 
-    private bool TryUser(out int id) => int.TryParse(User.FindFirst("InstaUserId")?.Value, out id) && id > 0;
+    private bool TryUser(out int id) =>
+        int.TryParse(User.FindFirst("InstaUserId")?.Value, out id) && id > 0;
 
     [HttpGet("Preferences")]
     public IActionResult Preferences() => TryUser(out _) ? View() : Challenge();
 
     [HttpGet("SelectPeer")]
-    public IActionResult SelectPeer() => TryUser(out _) ? View() : Challenge();
+    public IActionResult SelectPeer(string? cin = null)
+    {
+        if (!TryUser(out _)) return Challenge();
+        if (!string.IsNullOrWhiteSpace(cin))
+        {
+            cin = cin.Trim().ToUpperInvariant();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(cin, "^[A-Z0-9]{21}$")) return BadRequest("Invalid company CIN.");
+            ViewData["ProfileCin"] = cin;
+        }
+        return View();
+    }
 
     [HttpGet("PreferenceData")]
     public Task<IActionResult> PreferenceData(CancellationToken ct) =>
@@ -40,7 +49,12 @@ public sealed class ReportSettingsController : Controller
 
     [HttpGet("SelectionData")]
     public Task<IActionResult> SelectionData(CancellationToken ct) =>
-        Run(async userId => Json(new { data = await _store.GetSelection(userId, ct) }), ct);
+        Run(async userId =>
+        {
+            var data = await _store.GetSelection(userId, ct);
+            var policy = await _policy.GetAsync(userId, ct);
+            return Json(new { data = _policy.FilterSelection(data, policy) });
+        }, ct);
 
     [HttpPost("SavePreferences")]
     [ValidateAntiForgeryToken]
@@ -61,26 +75,18 @@ public sealed class ReportSettingsController : Controller
             if (value == null || !ModelState.IsValid) return BadRequest(new { message = "Check the selected peers and reload if necessary." });
             var data = await _store.SaveSelection(userId, value, ct);
             var id = data.GetProperty("id").GetGuid();
-            return Json(new{data,reportUrl = Url.Action("Index","PeerCompare",new { draftId = id })});
+            return Json(new { data, reportUrl = Url.Action("Index", "PeerCompare", new { draftId = id }) });
         }, ct);
 
+    // Compatibility route: verify the saved draft before opening the rendered report.
     [HttpGet("Report")]
     public Task<IActionResult> Report(Guid? draftId, CancellationToken ct) =>
-      Run(async userId =>
-      {
-          if (!draftId.HasValue || draftId.Value == Guid.Empty)
-          {
-              return RedirectToAction(nameof(SelectPeer));
-          }
-
-          // Validate that this user owns the saved draft.
-          await _store.GetDraft(userId, draftId.Value, ct);
-
-          return RedirectToAction(
-              "Index",
-              "PeerCompare",
-              new { draftId = draftId.Value });
-      }, ct);
+        Run(async userId =>
+        {
+            if (!draftId.HasValue) return RedirectToAction(nameof(SelectPeer));
+            await _store.GetDraft(userId, draftId.Value, ct);
+            return RedirectToAction("Index", "PeerCompare", new { draftId = draftId.Value });
+        }, ct);
 
     private async Task<IActionResult> Run(Func<int, Task<IActionResult>> action, CancellationToken ct)
     {

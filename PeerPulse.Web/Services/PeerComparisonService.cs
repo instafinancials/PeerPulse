@@ -22,12 +22,14 @@ public sealed class PeerComparisonService : IPeerComparisonService
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly PeerPulseDbContext _db;
+    private readonly ReportPolicyService _policy;
     private readonly ILogger<PeerComparisonService> _logger;
     private readonly PeerComparisonOptions _options;
 
-    public PeerComparisonService(PeerPulseDbContext db, IOptions<PeerComparisonOptions> options, ILogger<PeerComparisonService> logger)
+    public PeerComparisonService(PeerPulseDbContext db, IOptions<PeerComparisonOptions> options, ILogger<PeerComparisonService> logger, ReportPolicyService policy)
     {
         _db = db;
+        _policy = policy;
         _logger = logger;
         _options = options.Value;
     }
@@ -112,6 +114,7 @@ public sealed class PeerComparisonService : IPeerComparisonService
         });
         try
         {
+            var policy = await _policy.GetAsync(instaUserId, cancellationToken);
             return await WithConnectionAsync(_options.DispatchProcedure, async connection =>
             {
                 // Only stored-procedure calls. SQL owns authorization and CIN/LLPIN routing.
@@ -245,6 +248,7 @@ public sealed class PeerComparisonService : IPeerComparisonService
                 }
                 else throw new InvalidDataException("Unsupported report payload contract.");
 
+                summary = _policy.Filter(summary, policy);
                 var response = new PeerComparisonReportDto(draftId, resolvedPeerId, entityId,
                     entityType, identifier, summary);
                 var bytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions).Length;

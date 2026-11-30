@@ -1,0 +1,1334 @@
+.pp-pdf-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px
+}
+
+    .pp-pdf-actions form {
+        display: inline-block;
+        margin: 0
+    }
+
+    .pp-pdf-actions small {
+        display: block;
+        width: 100%;
+        color: #667085;
+        font-size: 11px
+    }
+
+.pp-pdf-button, .pp-report-lock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    background: #fff;
+    color: #114fa2;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer
+}
+
+.pp-report-lock {
+    background: #eff6ff;
+    border-color: #bfdbfe
+}
+
+.pp-pdf-primary {
+    background: #114fa2;
+    border-color: #114fa2;
+    color: #fff
+}
+
+.pp-pdf-button:disabled {
+    opacity: .6;
+    cursor: not-allowed
+}
+
+.pp-company-doc-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px
+}
+
+    .pp-company-doc-links a {
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12px;
+        color: #114fa2;
+        background: #fff
+    }
+
+.pp-buy-dialog {
+    border: 1px solid #e4e7ec;
+    border-radius: 16px;
+    width: min(460px,calc(100vw - 32px));
+    padding: 26px;
+    margin: auto;
+    color: #344054;
+    background: #fff;
+    box-shadow: 0 20px 60px #10182833
+}
+
+    .pp-buy-dialog::backdrop {
+        background: #10182899
+    }
+
+    .pp-buy-dialog h2 {
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 12px
+    }
+
+    .pp-buy-dialog p {
+        font-size: 14px;
+        line-height: 1.7
+    }
+
+.pp-buy-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px
+}
+
+    .pp-buy-actions button, .pp-buy-actions a {
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        padding: 9px 13px;
+        font-size: 13px;
+        cursor: pointer
+    }
+
+    .pp-buy-actions a {
+        background: #114fa2;
+        color: #fff;
+        border-color: #114fa2
+    }
+
+.dark .pp-pdf-button, .dark .pp-company-doc-links a, .dark .pp-buy-dialog {
+    background: #1d2939;
+    color: #d0d5dd;
+    border-color: #344054
+}
+
+.dark .pp-report-lock {
+    background: #172b49;
+    color: #93c5fd;
+    border-color: #344054
+}
+
+.dark .pp-pdf-primary {
+    background: #114fa2;
+    color: #fff
+}
+
+@media print {
+    @page {
+        size: A3 landscape;
+        margin: 10mm
+    }
+
+    html, body, main, .h-screen, .min-h-screen, [class*="overflow-"], .static-peer-report, .report-native-section {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important
+    }
+
+    aside, header, .sidebar, #pp-sidebar, .no-print, .pp-pdf-actions, .pp-buy-dialog, .pp-report-lock {
+        display: none !important
+    }
+
+    .sticky, .fixed {
+        position: static !important
+    }
+
+    .static-peer-report {
+        width: 100% !important;
+        padding: 0 !important;
+        color: #111827 !important
+    }
+
+        .static-peer-report table {
+            width: 100% !important;
+            table-layout: fixed !important;
+            font-size: 8.5pt !important;
+            border-collapse: collapse !important
+        }
+
+        .static-peer-report th, .static-peer-report td {
+            min-width: 0 !important;
+            max-width: none !important;
+            overflow-wrap: anywhere !important;
+            white-space: normal !important;
+            padding: 5px !important;
+            vertical-align: top
+        }
+
+        .static-peer-report h2 {
+            font-size: 13pt !important
+        }
+
+        .static-peer-report p, .static-peer-report small {
+            font-size: 8pt !important
+        }
+
+        .static-peer-report tr {
+            break-inside: avoid
+        }
+
+        .static-peer-report details {
+            break-inside: auto
+        }
+
+    .report-native-heading {
+        break-after: avoid
+    }
+}
+
+.pp-pdf-actions [hidden] {
+    display: none !important
+}
+
+.pp-filing-document {
+    border: 1px solid #e4e7ec;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff
+}
+
+.dark .pp-filing-document {
+    background: #1d2939;
+    border-color: #344054
+}
+
+.pp-directorship-counts {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 12px 0 18px
+}
+
+    .pp-directorship-counts > div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px
+    }
+
+.pp-count-button {
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #114fa2;
+    min-width: 42px;
+    padding: 6px 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer
+}
+
+.pp-directorship-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(1100px,94vw);
+    max-height: 85vh;
+    border: 1px solid #e4e7ec;
+    border-radius: 16px;
+    padding: 0;
+    color: #344054;
+    background: #fff;
+    box-shadow: 0 20px 60px #10182833;
+    overflow: auto
+}
+
+    .pp-directorship-dialog::backdrop {
+        background: #10182899
+    }
+
+.pp-directorship-heading {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px;
+    background: inherit;
+    border-bottom: 1px solid #e4e7ec
+}
+
+    .pp-directorship-heading h3 {
+        font-size: 18px;
+        font-weight: 700
+    }
+
+    .pp-directorship-heading p {
+        font-size: 12px;
+        color: #667085;
+        margin-top: 4px
+    }
+
+.pp-directorship-table-wrap {
+    overflow: auto
+}
+
+.pp-directorship-table {
+    width: 100%;
+    min-width: 760px;
+    text-align: left;
+    font-size: 12px
+}
+
+    .pp-directorship-table th, .pp-directorship-table td {
+        padding: 14px;
+        vertical-align: top;
+        border-bottom: 1px solid #e4e7ec
+    }
+
+    .pp-directorship-table th {
+        background: #f9fafb;
+        font-weight: 600
+    }
+
+.dark .pp-directorship-dialog {
+    background: #1d2939;
+    color: #d0d5dd;
+    border-color: #344054
+}
+
+.dark .pp-directorship-table th {
+    background: #101828
+}
+
+.dark .pp-directorship-table td, .dark .pp-directorship-heading {
+    border-color: #344054
+}
+
+@media print {
+    .pp-directorship-dialog {
+        display: none !important
+    }
+
+    .pp-directorship-counts button {
+        border: 0;
+        background: transparent;
+        color: #111827;
+        text-decoration: none
+    }
+}
+
+@media print {
+    .static-peer-report table {
+        min-width: 0 !important
+    }
+
+    .static-peer-report {
+        min-width: 0 !important;
+        max-width: none !important
+    }
+
+        .static-peer-report details > summary {
+            list-style: none !important
+        }
+}
+
+.pp-field-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #114fa2;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 500
+}
+
+    .pp-field-lock svg {
+        flex-shrink: 0
+    }
+
+.pp-field-upgrade {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #114fa2;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer
+}
+
+.pp-section-lock {
+    position: relative;
+    margin: 0 0 28px;
+    padding: 24px;
+    border: 1px solid #c7d7ed;
+    border-radius: 16px;
+    background: linear-gradient(120deg,#f0f6ff 0%,#fff 70%);
+    color: #344054;
+    scroll-margin-top: 90px
+}
+
+.pp-locked-anchor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    scroll-margin-top: 90px
+}
+
+.pp-section-lock-top {
+    display: flex;
+    gap: 14px;
+    align-items: center
+}
+
+.pp-section-lock-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #114fa2;
+    color: #fff
+}
+
+.pp-section-plan-badge {
+    display: inline-block;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #114fa2;
+    text-transform: uppercase;
+    letter-spacing: .04em
+}
+
+.pp-section-lock h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #101828
+}
+
+.pp-section-lock-summary {
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 16px 0 12px
+}
+
+.pp-section-lock-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    list-style: none;
+    padding: 0;
+    font-size: 13px
+}
+
+    .pp-section-lock-features span {
+        color: #0f9b48;
+        font-weight: 700
+    }
+
+.pp-section-lock-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e4e7ec
+}
+
+    .pp-section-lock-bottom p {
+        font-size: 12px;
+        color: #667085
+    }
+
+.pp-upgrade-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 0;
+    border-radius: 9px;
+    background: #114fa2;
+    color: #fff;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer
+}
+
+    .pp-upgrade-button:hover {
+        background: #023e8a
+    }
+
+.dark .pp-section-lock {
+    background: linear-gradient(120deg,#172b49,#1d2939);
+    border-color: #344054;
+    color: #d0d5dd
+}
+
+    .dark .pp-section-lock h2 {
+        color: #f2f4f7
+    }
+
+.dark .pp-section-plan-badge {
+    color: #93c5fd
+}
+
+.dark .pp-section-lock-bottom {
+    border-color: #344054
+}
+
+    .dark .pp-section-lock-bottom p {
+        color: #98a2b3
+    }
+
+.dark .pp-field-lock {
+    background: #172b49;
+    color: #bfdbfe;
+    border-color: #344054
+}
+
+.dark .pp-field-upgrade {
+    color: #93c5fd
+}
+
+@media(max-width:640px) {
+    .pp-section-lock {
+        padding: 18px
+    }
+
+    .pp-section-lock-bottom {
+        align-items: flex-start;
+        flex-direction: column
+    }
+
+    .pp-upgrade-button {
+        width: 100%
+    }
+}
+
+@media print {
+    .pp-field-lock {
+        background: transparent;
+        border-color: #ddd;
+        color: #344054
+    }
+
+    .pp-section-lock {
+        break-inside: avoid;
+        background: #fff
+    }
+
+    .pp-section-lock-bottom button {
+        display: none !important
+    }
+}
+
+/* Locked previews contain labels and icons only, never private field values. */
+.pp-lock-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
+    background: #fff
+}
+
+.pp-lock-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 12px
+}
+
+    .pp-lock-table th, .pp-lock-table td {
+        min-width: 190px;
+        padding: 15px 16px;
+        border-bottom: 1px solid #eaecf0;
+        border-right: 1px solid #f2f4f7;
+        vertical-align: top
+    }
+
+    .pp-lock-table thead th {
+        background: #f8fafc;
+        color: #344054;
+        font-weight: 700
+    }
+
+    .pp-lock-table tbody th {
+        background: #fafbfc;
+        font-weight: 600;
+        color: #475467;
+        min-width: 220px
+    }
+
+    .pp-lock-table tr:last-child > th, .pp-lock-table tr:last-child > td {
+        border-bottom: 0
+    }
+
+    .pp-lock-table th:last-child, .pp-lock-table td:last-child {
+        border-right: 0
+    }
+
+.pp-locked-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #175078;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap
+}
+
+    .pp-locked-value svg {
+        flex-shrink: 0
+    }
+
+.pp-filings-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 16px
+}
+
+    .pp-filings-heading h3 {
+        font-size: 17px;
+        font-weight: 700;
+        color: #101828
+    }
+
+    .pp-filings-heading p {
+        font-size: 12px;
+        color: #667085;
+        margin-top: 5px
+    }
+
+.pp-plan-label {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid #dbe5f3;
+    background: #f4f8ff;
+    color: #114fa2;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap
+}
+
+.pp-access-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 14px 16px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #174879;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 18px
+}
+
+.pp-filing-panel {
+    border: 1px solid #e4e7ec;
+    background: #fff;
+    border-radius: 15px;
+    overflow: hidden;
+    margin: 0 0 24px
+}
+
+.pp-filing-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f8fafc;
+    padding: 16px;
+    border-bottom: 1px solid #e4e7ec
+}
+
+    .pp-filing-panel-heading h4 {
+        font-size: 12px;
+        font-weight: 700;
+        color: #163b65
+    }
+
+.pp-filing-panel > .pp-lock-table-wrap {
+    border: 0;
+    border-radius: 0
+}
+
+.pp-filing-table td {
+    min-width: 240px
+}
+
+.pp-filing-table small {
+    font-weight: 400;
+    color: #667085
+}
+
+.pp-filing-help {
+    display: block;
+    font-size: 11px;
+    color: #667085;
+    line-height: 1.6;
+    margin: 8px 0
+}
+
+.pp-filing-empty {
+    padding: 24px !important;
+    color: #667085
+}
+
+.pp-filing-footer {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    border-top: 1px solid #e4e7ec
+}
+
+.pp-location-title {
+    font-weight: 700;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #e4e7ec
+}
+
+.pp-location-note {
+    color: #667085;
+    font-size: 10px;
+    line-height: 1.5;
+    margin: 6px 0 10px
+}
+
+.pp-director-profile-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #114fa2;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 0 0 4px
+}
+
+    .pp-director-profile-link:hover {
+        text-decoration: underline
+    }
+
+.dark .pp-lock-table-wrap, .dark .pp-filing-panel {
+    background: #1d2939;
+    border-color: #344054
+}
+
+.dark .pp-lock-table th, .dark .pp-lock-table td {
+    border-color: #344054
+}
+
+.dark .pp-lock-table thead th, .dark .pp-lock-table tbody th, .dark .pp-filing-panel-heading {
+    background: #182230;
+    color: #d0d5dd
+}
+
+.dark .pp-locked-value {
+    color: #93c5fd
+}
+
+.dark .pp-filings-heading h3, .dark .pp-filing-panel-heading h4 {
+    color: #f2f4f7
+}
+
+.dark .pp-plan-label, .dark .pp-access-notice {
+    background: #172b49;
+    border-color: #344054;
+    color: #bfdbfe
+}
+
+.dark .pp-location-title, .dark .pp-filing-footer {
+    border-color: #344054
+}
+
+.dark .pp-director-profile-link {
+    color: #93c5fd
+}
+
+@media(max-width:640px) {
+    .pp-filings-heading, .pp-filing-panel-heading {
+        align-items: flex-start;
+        flex-direction: column
+    }
+
+    .pp-lock-table th, .pp-lock-table td {
+        padding: 12px;
+        min-width: 170px
+    }
+}
+
+@media print {
+    .pp-lock-table-wrap {
+        overflow: visible
+    }
+
+    .pp-locked-value {
+        color: #344054
+    }
+
+    .pp-access-notice {
+        background: #fff;
+        color: #344054
+    }
+
+    .pp-section-lock {
+        break-inside: auto
+    }
+
+    .pp-filing-panel {
+        break-inside: auto
+    }
+}
+
+/* KYC comparison: equal peer columns and individual identifier badges. */
+.pp-kyc-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e4e7ec;
+    border-radius: 14px;
+    background: #fff
+}
+
+.pp-kyc-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 12px;
+    color: #344054
+}
+
+.pp-kyc-label-col {
+    width: 240px
+}
+
+.pp-kyc-table th, .pp-kyc-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #eaecf0;
+    border-right: 1px solid #eaecf0;
+    vertical-align: top
+}
+
+.pp-kyc-table thead th {
+    background: #f8fafc;
+    font-weight: 700
+}
+
+    .pp-kyc-table thead th:first-child, .pp-kyc-table tbody th {
+        position: sticky;
+        left: 0;
+        z-index: 1
+    }
+
+    .pp-kyc-table thead th:first-child {
+        z-index: 2
+    }
+
+.pp-kyc-table tbody th {
+    background: #fff;
+    font-weight: 600;
+    vertical-align: middle
+}
+
+.pp-kyc-table tr:last-child > * {
+    border-bottom: 0
+}
+
+.pp-kyc-table tr > *:last-child {
+    border-right: 0
+}
+
+.pp-kyc-company {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #101828
+}
+
+.pp-kyc-cin {
+    display: block;
+    margin-top: 4px;
+    font-family: ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size: 10px;
+    font-weight: 400;
+    color: #667085
+}
+
+.pp-id-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 7px
+}
+
+.pp-id-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    white-space: nowrap;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #114fa2;
+    padding: 4px 7px;
+    font-family: ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4
+}
+
+.pp-kyc-contact {
+    overflow-wrap: anywhere;
+    line-height: 1.6
+}
+
+.pp-kyc-empty {
+    color: #98a2b3;
+    font-size: 12px
+}
+/* Intentional two-line lock layout; no accidental mid-label wrapping. */
+.pp-field-lock {
+    display: inline-grid;
+    grid-template-columns: minmax(0,1fr);
+    justify-items: start;
+    align-items: start;
+    gap: 6px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    line-height: 1.4
+}
+
+.pp-field-lock-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap
+}
+
+.pp-field-upgrade {
+    display: block;
+    white-space: nowrap;
+    line-height: 1.4;
+    text-align: left
+}
+
+.dark .pp-kyc-wrap {
+    background: #1d2939;
+    border-color: #344054
+}
+
+.dark .pp-kyc-table {
+    color: #d0d5dd
+}
+
+    .dark .pp-kyc-table th, .dark .pp-kyc-table td {
+        border-color: #344054
+    }
+
+    .dark .pp-kyc-table thead th {
+        background: #182230
+    }
+
+    .dark .pp-kyc-table tbody th {
+        background: #1d2939
+    }
+
+.dark .pp-kyc-company {
+    color: #f2f4f7
+}
+
+.dark .pp-kyc-cin {
+    color: #98a2b3
+}
+
+.dark .pp-id-chip {
+    background: #172b49;
+    border-color: #344054;
+    color: #bfdbfe
+}
+
+@media print {
+    .pp-kyc-wrap {
+        overflow: visible
+    }
+
+    .pp-kyc-table thead th:first-child, .pp-kyc-table tbody th {
+        position: static
+    }
+
+    .pp-id-chip {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        background: transparent;
+        border-color: #d0d5dd;
+        color: #344054
+    }
+
+    .pp-field-lock-status {
+        white-space: normal
+    }
+
+    .pp-kyc-table {
+        min-width: 0 !important
+    }
+}
+
+/* GST registration identities and status. */
+.pp-gstin-chip {
+    font-weight: 700;
+    letter-spacing: .01em
+}
+
+.pp-gst-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: normal;
+    text-align: left;
+    max-width: 100%
+}
+
+.pp-gst-status-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: currentColor
+}
+
+.pp-gst-status-active {
+    background: #ecfdf3;
+    color: #067647;
+    border-color: #abefc6
+}
+
+.pp-gst-status-cancelled {
+    background: #fff1f3;
+    color: #b42318;
+    border-color: #fecdd6
+}
+
+.pp-gst-status-suspended {
+    background: #fffaeb;
+    color: #b54708;
+    border-color: #fedf89
+}
+
+.pp-gst-status-other {
+    background: #f2f4f7;
+    color: #475467;
+    border-color: #e4e7ec
+}
+
+.dark .pp-gst-status-active {
+    background: #073e2c;
+    color: #75e0a7;
+    border-color: #0b6044
+}
+
+.dark .pp-gst-status-cancelled {
+    background: #551b26;
+    color: #fda29b;
+    border-color: #7a293a
+}
+
+.dark .pp-gst-status-suspended {
+    background: #4e3012;
+    color: #fec84b;
+    border-color: #71461c
+}
+
+.dark .pp-gst-status-other {
+    background: #344054;
+    color: #d0d5dd;
+    border-color: #475467
+}
+/* Compact filing date / PDF actions. */
+.pp-filing-access-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0 0 16px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #667085
+}
+
+.pp-filing-cell {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 2px 0
+}
+
+    .pp-filing-cell + .pp-filing-cell {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed #e4e7ec
+    }
+
+.pp-filing-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #344054;
+    white-space: nowrap
+}
+
+.pp-filing-date-check {
+    color: #039855;
+    font-weight: 700
+}
+
+.pp-filing-form {
+    font-size: 10px;
+    color: #667085;
+    background: #f2f4f7;
+    border-radius: 5px;
+    padding: 3px 6px
+}
+
+.pp-filing-cell .pp-pdf-actions {
+    width: auto;
+    margin-top: 0
+}
+
+.pp-filing-cell > .pp-filing-help {
+    width: 100%;
+    margin: 0
+}
+
+.pp-pdf-locked {
+    background: #f8fafc;
+    color: #475467;
+    border-color: #d0d5dd
+}
+
+.pp-pdf-actions[data-locked="true"] [data-download-button] {
+    background: #f8fafc;
+    color: #475467;
+    border-color: #d0d5dd
+}
+
+.pp-pdf-actions [data-download-help]:empty {
+    display: none
+}
+
+.pp-pdf-actions [aria-label="PDF download service not connected"] {
+    cursor: not-allowed
+}
+
+.dark .pp-filing-access-summary {
+    color: #98a2b3
+}
+
+.dark .pp-filing-date {
+    color: #d0d5dd
+}
+
+.dark .pp-filing-form {
+    color: #d0d5dd;
+    background: #344054
+}
+
+.dark .pp-filing-cell + .pp-filing-cell {
+    border-color: #344054
+}
+
+.dark .pp-pdf-locked, .dark .pp-pdf-actions[data-locked="true"] [data-download-button] {
+    background: #182230;
+    color: #d0d5dd;
+    border-color: #475467
+}
+
+/* The filing matrix keeps dates readable; each PDF has its own compact action. */
+.pp-visually-hidden, .pp-pdf-actions-compact [data-download-label], .pp-pdf-actions-compact > small:not([data-download-count]) {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0,0,0,0) !important;
+    white-space: nowrap !important;
+    border: 0 !important
+}
+
+.pp-filing-table thead th {
+    position: relative;
+    padding: 14px 16px;
+    min-width: 260px
+}
+
+.pp-filing-table th:first-child {
+    width: 150px;
+    min-width: 140px;
+    white-space: nowrap
+}
+
+.pp-filing-table tbody th, .pp-filing-table tbody td {
+    padding: 7px 16px;
+    vertical-align: middle
+}
+
+.pp-filing-table tbody th {
+    background: #fff;
+    color: #163b65
+}
+
+.pp-filing-table tbody tr:nth-child(even) > * {
+    background: #fbfcfe
+}
+
+.pp-filing-company {
+    display: block;
+    margin-bottom: 3px;
+    color: #163b65;
+    font-size: 11px;
+    line-height: 1.4
+}
+
+.pp-filing-table thead small {
+    display: block;
+    font-size: 10px
+}
+
+.pp-filing-records {
+    display: inline-flex;
+    margin-top: 7px;
+    padding: 2px 6px;
+    border: 1px solid #abefc6;
+    background: #ecfdf3;
+    border-radius: 5px;
+    color: #067647;
+    font-size: 10px;
+    line-height: 1.4;
+    font-weight: 600
+}
+
+.pp-filing-cell {
+    align-items: center;
+    gap: 6px 10px
+}
+
+    .pp-filing-cell + .pp-filing-cell {
+        margin-top: 6px;
+        padding-top: 6px
+    }
+
+.pp-pdf-actions-compact {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 4px
+}
+
+    .pp-pdf-actions-compact .pp-pdf-button, .pp-filing-icon {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+        padding: 5px;
+        border-radius: 6px
+    }
+
+        .pp-pdf-actions-compact .pp-pdf-button:focus-visible, .pp-filing-icon:focus-visible {
+            outline: 2px solid #175cd3;
+            outline-offset: 3px
+        }
+
+    .pp-pdf-actions-compact .pp-pdf-primary {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #175cd3
+    }
+
+        .pp-pdf-actions-compact .pp-pdf-primary:hover {
+            background: #dbeafe
+        }
+
+    .pp-pdf-actions-compact[data-locked="true"] [data-download-button] {
+        background: #f8fafc;
+        color: #475467
+    }
+
+.dark .pp-filing-table tbody th, .dark .pp-filing-table tbody tr:nth-child(even) > * {
+    background: #182230;
+    color: #d0d5dd
+}
+
+.dark .pp-filing-company {
+    color: #d0d5dd
+}
+
+.dark .pp-filing-records {
+    background: #073e2c;
+    border-color: #0b6044;
+    color: #75e0a7
+}
+
+.dark .pp-pdf-actions-compact .pp-pdf-primary {
+    background: #172b49;
+    color: #bfdbfe;
+    border-color: #344054
+}
+
+@media print {
+    .pp-filing-table thead th {
+        min-width: 0 !important
+    }
+
+    .pp-filing-records {
+        border: 0;
+        background: transparent;
+        color: #344054
+    }
+}
+
+.pp-pdf-actions-compact > [data-download-count] {
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+    font-size: 10px;
+    color: #667085
+}
+
+.dark .pp-pdf-actions-compact > [data-download-count] {
+    color: #98a2b3
+}

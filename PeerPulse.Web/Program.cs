@@ -16,13 +16,14 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Threading.RateLimiting;
+using PeerPulse.Web.Models.Subscriptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.json", optional: false,reloadOnChange: false);
+builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
 if (builder.Environment.IsDevelopment())
 {
-    builder.Configuration.AddJsonFile("appsettings.Development.json", optional: false,reloadOnChange: false);
+    builder.Configuration.AddJsonFile("appsettings.Development.json", optional: false, reloadOnChange: false);
 
     builder.Configuration.AddUserSecrets<Program>(optional: true);
 }
@@ -75,9 +76,9 @@ var instaUsersConnection = builder.Configuration.GetConnectionString("InstaUsers
 var peerPulseConnection = builder.Configuration.GetConnectionString("PeerPulseConnection")
     ?? throw new InvalidOperationException("Connection string 'PeerPulseConnection' is missing.");
 
-builder.Services.AddDbContext<InstaUsersDbContext>(options =>options.UseSqlServer(instaUsersConnection));
+builder.Services.AddDbContext<InstaUsersDbContext>(options => options.UseSqlServer(instaUsersConnection));
 
-builder.Services.AddDbContext<PeerPulseDbContext>(options =>options.UseSqlServer(peerPulseConnection));
+builder.Services.AddDbContext<PeerPulseDbContext>(options => options.UseSqlServer(peerPulseConnection));
 
 builder.Services
     .AddControllersWithViews(options =>
@@ -87,7 +88,7 @@ builder.Services
     })
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.PropertyNamingPolicy =JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
     });
 
 builder.Services.AddAntiforgery(options =>
@@ -102,7 +103,7 @@ builder.Services.AddAntiforgery(options =>
 });
 
 // Keep this name stable across deployments.
-var dataProtection=builder.Services.AddDataProtection().SetApplicationName("PeerPulse.Web");
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("PeerPulse.Web");
 
 if (!builder.Environment.IsDevelopment())
 {
@@ -137,19 +138,27 @@ if (!builder.Environment.IsDevelopment())
     }
 }
 
-builder.Services.AddScoped<IInstaUserLoginRepository,InstaUserLoginRepository>();
+builder.Services.AddScoped<IInstaUserLoginRepository, InstaUserLoginRepository>();
 
 builder.Services.AddScoped<ILoginService, LoginService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<IPeerSearchService, PeerSearchService>();
-builder.Services.AddScoped<IReportSettingsStore,ReportSettingsStore>();
+builder.Services.AddScoped<IReportSettingsStore, ReportSettingsStore>();
+builder.Services.Configure<CompanyDocumentOptions>(builder.Configuration.GetSection("CompanyDocuments"));
+
+builder.Services.AddScoped<ReportAccessStore>();
+builder.Services.AddScoped<ReportPolicyService>();
+builder.Services.AddScoped<ReportDocumentService>();
+builder.Services.AddScoped<ReportDetailEditStore>();
+
+builder.Services.AddScoped<IReportDetailEditService, ReportDetailEditService>();
 builder.Services.AddOptions<PeerComparisonOptions>().Bind(builder.Configuration.GetSection(PeerComparisonOptions.SectionName)).Validate(
         options =>
             !string.IsNullOrWhiteSpace(options.SelectionProcedure) &&
             !string.IsNullOrWhiteSpace(options.DispatchProcedure),
         "Comparison stored procedure names are required.")
     .ValidateOnStart();
-builder.Services.AddScoped<IPeerComparisonService,PeerComparisonService>();
+builder.Services.AddScoped<IPeerComparisonService, PeerComparisonService>();
 builder.Services.AddScoped<ReportResultLoggingFilter>();
 var trustedProxyIps = builder.Configuration
     .GetSection("Security:TrustedProxyIps")
@@ -208,7 +217,7 @@ builder.Services.AddRateLimiter(options =>
     {
         var userId = httpContext.User.FindFirst("InstaUserId")?.Value;
 
-        var partitionKey = !string.IsNullOrWhiteSpace(userId)? $"user:{userId}": $"ip:{httpContext.Connection.RemoteIpAddress}";
+        var partitionKey = !string.IsNullOrWhiteSpace(userId) ? $"user:{userId}" : $"ip:{httpContext.Connection.RemoteIpAddress}";
 
         return RateLimitPartition.GetFixedWindowLimiter(partitionKey: partitionKey,
             factory: _ => new FixedWindowRateLimiterOptions
@@ -391,9 +400,9 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapControllerRoute(name: "default",pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.MapGet("/Identity/Account/Login", () =>Results.Redirect("/Account/Login")).AllowAnonymous();
+app.MapGet("/Identity/Account/Login", () => Results.Redirect("/Account/Login")).AllowAnonymous();
 
 app.Run();
 static bool ExpectsJson(HttpRequest request)

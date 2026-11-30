@@ -1,4 +1,7 @@
-@model StaticComparisonViewModel
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
+@using System
+@using System.Collections.Generic
+@using System.Linq
 <details id="section-master" class="mb-14 scroll-mt-24 report-native-section" open="open">
 
             
@@ -485,314 +488,355 @@
               
               
         <section id="section-kyc" class="mb-10 scroll-mt-24">
+            <div class="mb-4 border-b border-gray-200 pb-3 dark:border-gray-800">
+                <h3 id="pp-kyc-heading" class="text-base font-bold text-gray-900 dark:text-white">1.2 KYC &amp; Statutory Identifiers</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Corporate identities, tax registrations and establishment identifiers.</p>
+            </div>
+            @{
+                var kycRowsForDisplay = new[]
+                {
+            (Key: "cin", Label: "Corporate Identity Number (CIN / LLPIN)"),
+            (Key: "pan", Label: "Permanent Account Number (PAN)"),
+            (Key: "tan", Label: "Tax Deduction Account Number (TAN)"),
+            (Key: "email", Label: "Company email"),
+            (Key: "phone", Label: "Company phone"),
+            (Key: "gst", Label: "Goods & Services Tax Identification (GSTINs)"),
+            (Key: "epf", Label: "Establishment Nos (EPFO)"),
+            (Key: "esic", Label: "Employees' State Insurance (ESIC)"),
+            (Key: "lin", Label: "Labour Identification Number (LIN)"),
+            (Key: "startup", Label: "Startup Registration No"),
+            (Key: "msme", Label: "MSME Registration No")
+        };
+                var kycEmptyValues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "", "-", "—", "NA", "N/A", "NULL", "Unavailable" };
+            }
+            <div class="pp-kyc-wrap">
+                <table class="pp-kyc-table" aria-labelledby="pp-kyc-heading" style="min-width: @(240 + Model.selectedPeers.Count * 280)px;">
+                    <colgroup><col class="pp-kyc-label-col" />@foreach (var peer in Model.selectedPeers){
+                        <col />
+                    }
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col">Identifier / Registration</th>
+                        @foreach (var peer in Model.selectedPeers)
+                        {
+                            <th scope="col"><span class="pp-kyc-company">@peer.company</span><span class="pp-kyc-cin">@peer.cin</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in kycRowsForDisplay)
+                    {
+                        <tr>
+                            <th scope="row">@row.Label</th>
+                            @foreach (var peer in Model.selectedPeers)
+                            {
+                                var info = Model.getKycInfo(peer);
+                                var allowed = row.Key switch
+                                {
+                                    "pan" or "tan" or "gst" => Model.Access.CanViewCompanyIdentifiers,
+                                    "email" or "phone" => Model.Access.CanViewCompanyContacts,
+                                    "epf" or "esic" or "lin" or "startup" or "msme" => Model.Access.CanViewEmployment && Model.Access.CanViewEpfDetails,
+                                    _ => true
+                                };
+                                <td>
+                                    @if (!allowed)
+                                    {
+                                        @await Html.PartialAsync("_ReportLock", new global::PeerPulse.Web.Models.Subscriptions.ReportLockModel(row.Label))
+                                    }
+                                    else
+                                    {
+                                        IEnumerable<string> values = row.Key switch
+                                        {
+                                            "gst" => info.gstins,
+                                            "epf" => info.establishmentNos,
+                                            _ => new[] {
+ row.Key switch
+                                        {
+                                            "cin" => info.cin, "pan" => info.pan, "tan" => info.tan,
+                                            "email" => peer.companyEmail, "phone" => peer.companyPhone,
+                                            "esic" => info.esic, "lin" => info.lin,
+                                            "startup" => info.startupRegNo, "msme" => info.msmeRegNo,
+                                            _ => ""
+                                        }}
+                                        };
+                                        var entries = values.Where(x => !string.IsNullOrWhiteSpace(x))
+                                            .Select(x => x.Trim()).Where(x => !kycEmptyValues.Contains(x))
+                                            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                                        if (entries.Count == 0)
+                                        {
+                                            <span class="pp-kyc-empty">Unavailable</span>
+                                        }
+                                        else if (row.Key is "email" or "phone")
+                                        {
+                                            <span class="pp-kyc-contact">@entries[0]</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="pp-id-list" aria-label="@row.Label">
+                                                @foreach (var entry in entries)
+                                                {
+                                                    <span class="pp-id-chip">@entry</span>
+                                                }
+                                            </div>
+                                        }
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="section-industry" class="mb-10 scroll-mt-24">
 
                 
-            <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
-                <div class="flex items-center gap-3">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 font-bold text-sm dark:bg-emerald-950 dark:text-emerald-300">
-                        1.2
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
-                            KYC &amp; Statutory Identifiers
-                        </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            Official corporate identities, tax registrations, labor identity numbers, startup, and MSME
-                            registrations.
-                        </p>
-                    </div>
+        <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
+            <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700 font-bold text-sm dark:bg-purple-900/40 dark:text-purple-300">
+                    1.3
+                </span>
+                <div>
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">
+                        Industry &amp; Principle Productions and Services
+                    </h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        Industrial DNA classifications according to MCA National Industrial Classification (NIC), Indian
+                        Trade Classification (ITC), and GSTIN HSN/SAC codes.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+                
+        <div class="space-y-6">
+
+                  
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                        1.3.1. Based on NIC Code from MCA
+                    </h4>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+
+                          
+                            <tr>
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300">Industry code</td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
+                                        <div class="font-mono">@p.nic.code</div>
+                                        @await Html.PartialAsync("_ReportEditLink", new ReportEditLinkModel(Model, p, "industry", "section-industry"))
+                                    </td>
+                                }
+                            </tr>
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Main Division
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-medium text-gray-900 dark:text-white">
+                                        <div class="flex items-center gap-2">
+                                            <span class="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-brand-primary-blue dark:bg-blue-900/40 dark:text-blue-300">@(p.nic.mainDivision)</span>
+                                            <span>@(p.nic.mainDivisionDescription)</span>
+                                        </div>
+                                    </td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Main Group
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.mainGroupDescription)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Industry Group
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.industryGroupDescription)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Industry Description
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.industryDescription)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Detailed Description
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.detailedDescription)</td>
+
+                                }
+
+                            </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+                  
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">1.3.2 ITC / 8-Digit Product Codes</h4>
+                    <p class="mt-1 text-xs text-gray-500">MCA ITC where available; otherwise eight-digit GST HSN codes. Source is shown for each entry.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <tbody>
+                            <tr>
+                                <th class="py-3 px-4 w-64 align-top bg-gray-50/50 dark:bg-gray-900/30">Code and description</th>
+                                @foreach (var peer in Model.selectedPeers)
+                                {
+                                    var entries = Model.GetProductCodeEntries(peer);
+                                    <td class="py-3 px-4 min-w-[280px] align-top border-l border-gray-100 dark:border-gray-700">
+                                        @if (entries.Count == 0)
+                                        {
+                                            <span class="text-gray-500">Unavailable</span>
+                                        }
+                                        @foreach (var entry in entries)
+                                        {
+                                            <div class="mb-2 rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
+                                                <strong class="font-mono text-brand-primary-blue dark:text-blue-400">@entry.code</strong>
+                                                <span class="ml-2 rounded bg-blue-50 px-2 py-1 text-[10px] text-blue-700 dark:bg-blue-950 dark:text-blue-300">@entry.type</span>
+                                                <p class="mt-1">@StaticComparisonViewModel.Or(entry.description, "Description unavailable")</p>
+                                            </div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
             <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                        1.3.3. Based on HSN/SAC Codes from GSTIN
+                    </h4>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-gray-50/80 border-b border-gray-200 dark:bg-gray-900/60 dark:border-gray-700">
-                            <tr>
-                                <th scope="col" class="py-3 px-4 font-bold text-gray-700 dark:text-gray-300 w-64 min-w-[200px] sticky left-0 bg-gray-50/95 dark:bg-gray-900/95 z-20">
-                                    Identifier / Registration
-                                </th>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <th scope="col" class="py-3 px-4 font-bold text-gray-900 dark:text-white min-w-[240px] border-l border-gray-200 dark:border-gray-700">
-                                        <span class="truncate block">@(p.company)</span>
-                                        <span class="text-[10px] font-mono text-gray-400 font-normal block">@(p.cin)</span>
-                                    </th>
-
-                                }
-
-                            </tr>
-                        </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 
-                        
+                          
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Corporate Identity Number (CIN)
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    NATURE OF CORE BUSINESS ACTIVITY
                                 </td>
                                 @foreach (var p in Model.selectedPeers)
                                 {
 
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-brand-primary-blue border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">@(Model.getKycInfo(p).cin)</span>
+                                    <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-semibold text-gray-900 dark:text-white">@(p.gstin_industry.natureOfCoreBusinessActivity)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    NATURE OF BUSINESS ACTIVITIES
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            @if (p.gstin_industry.natureOfBusinessActivities.Count == 0)
+                                            {
+                                                <span class="text-gray-500 dark:text-gray-400">Unavailable</span>
+                                            }
+                                            @foreach (var act in p.gstin_industry.natureOfBusinessActivities)
+                                            {
+
+                                                <span class="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-brand-primary-blue dark:bg-blue-900/30 dark:text-blue-300">@(act.activity)</span>
+
+                                            }
+
+                                        </div>
                                     </td>
 
                                 }
 
                             </tr>
 
-                        
+                          
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Permanent Account Number (PAN)
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30 align-top">
+                                    SAC / HSN CODES &amp; DESCRIPTIONS
                                 </td>
                                 @foreach (var p in Model.selectedPeers)
                                 {
 
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).pan) && ((Model.getKycInfo(p).pan != "-") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">@(Model.getKycInfo(p).pan)</span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).pan)) || ((Model.getKycInfo(p).pan == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Tax Deduction Account Number (TAN)
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).tan) && ((Model.getKycInfo(p).tan != "-") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-amber-50 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">@(Model.getKycInfo(p).tan)</span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).tan)) || ((Model.getKycInfo(p).tan == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Goods &amp; Services Tax Identification (GSTINs)
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if (((Model.getKycInfo(p).gstins.Count > 0) == true))
-                                        {
-
-                                            <div class="flex flex-wrap gap-1.5">
-                                                @foreach (var gst in Model.getKycInfo(p).gstins)
-                                                {
-
-                                                    <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-xs font-bold text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">@(gst)</span>
-
-                                                }
-
-                                            </div>
-
-                                        }
-
-                                        @if (((Model.getKycInfo(p).gstins.Count == 0) == true))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Establishment Nos (EPFO)
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if (((Model.getKycInfo(p).establishmentNos.Count > 0) == true))
-                                        {
-
-                                            <div class="flex flex-wrap gap-1.5">
-                                                @foreach (var estCode in Model.getKycInfo(p).establishmentNos)
-                                                {
-
-                                                    <span class="inline-flex items-center rounded-md bg-teal-50 px-2 py-0.5 font-mono text-xs font-bold text-teal-800 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">@(estCode)</span>
-
-                                                }
-
-                                            </div>
-
-                                        }
-
-                                        @if (((Model.getKycInfo(p).establishmentNos.Count == 0) == true))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Employees' State Insurance (ESIC)
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).esic) && ((Model.getKycInfo(p).esic != "-") == true) && ((Model.getKycInfo(p).esic != "NA") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 font-mono text-xs font-bold text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">@(Model.getKycInfo(p).esic)</span>
-
-                                        }
-
-                                        @if (((Model.getKycInfo(p).esic == "NA") == true))
-                                        {
-
-                                            <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 font-mono text-xs font-semibold text-gray-600 dark:bg-gray-800 dark:text-gray-400">
-                                                NA
-                                            </span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).esic)) || ((Model.getKycInfo(p).esic == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Labour Identification Number (LIN)
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).lin) && ((Model.getKycInfo(p).lin != "-") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 font-mono text-xs font-bold text-sky-800 border border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800">@(Model.getKycInfo(p).lin)</span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).lin)) || ((Model.getKycInfo(p).lin == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    Startup Registration No
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).startupRegNo) && ((Model.getKycInfo(p).startupRegNo != "-") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-amber-50 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">@(Model.getKycInfo(p).startupRegNo)</span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).startupRegNo)) || ((Model.getKycInfo(p).startupRegNo == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
-                                    </td>
-
-                                }
-
-                            </tr>
-
-                        
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3.5 px-4 font-semibold text-gray-700 dark:text-gray-300 sticky left-0 bg-white dark:bg-gray-800 z-10">
-                                    MSME Registration No
-                                </td>
-                                @foreach (var p in Model.selectedPeers)
-                                {
-
-                                    <td class="py-3.5 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        @if ((StaticComparisonViewModel.Truthy(Model.getKycInfo(p).msmeRegNo) && ((Model.getKycInfo(p).msmeRegNo != "-") == true)))
-                                        {
-
-                                            <span class="inline-flex items-center rounded-md bg-violet-50 px-2.5 py-0.5 font-mono text-xs font-bold text-violet-800 border border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800">@(Model.getKycInfo(p).msmeRegNo)</span>
-
-                                        }
-
-                                        @if ((!(StaticComparisonViewModel.Truthy(Model.getKycInfo(p).msmeRegNo)) || ((Model.getKycInfo(p).msmeRegNo == "-") == true)))
-                                        {
-
-                                            <span class="text-gray-300 dark:text-gray-600 font-mono">-</span>
-
-                                        }
-
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 align-top">
+                                        <div class="space-y-2">
+                                            @if (Model.GetDistinctHsnEntries(p).Count == 0)
+                                            {
+                                                <span class="text-gray-500 dark:text-gray-400">Unavailable</span>
+                                            }
+                                            @foreach (var c in Model.GetDistinctHsnEntries(p))
+                                            {
+
+                                                <div class="rounded-lg bg-gray-50 p-2 text-[11px] dark:bg-gray-900 border border-gray-100 dark:border-gray-700">
+                                                    <span class="font-mono font-bold text-brand-primary-blue dark:text-blue-400">@c.type @c.code</span>
+                                                    @if (!Model.Access.CanViewCompanyIdentifiers)
+                                                    {
+                                                        @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN associations"))
+                                                    }
+                                                    else if (!string.IsNullOrWhiteSpace(c.gstin))
+                                                    {
+
+                                                        <div class="text-gray-500">GSTIN(s): @c.gstin</div>
+                                                    }
+                                                    <span class="text-gray-400 mx-1">-</span>
+                                                    <span class="text-gray-700 dark:text-gray-300">@StaticComparisonViewModel.Or(c.description, "Description unavailable")</span>
+                                                </div>
+
+                                            }
+
+                                        </div>
                                     </td>
 
                                 }
@@ -804,456 +848,205 @@
                 </div>
             </div>
 
-        </section>
+        </div>
+
+    </section>
 
               
               
               
-        <section id="section-industry" class="mb-10 scroll-mt-24">
+    <section id="section-addresses" class="mb-10 scroll-mt-24">
 
                 
-            <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
-                <div class="flex items-center gap-3">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-100 text-purple-700 font-bold text-sm dark:bg-purple-900/40 dark:text-purple-300">
-                        1.3
+        <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
+            <div class="flex items-center gap-3">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700 font-bold text-sm dark:bg-amber-900/40 dark:text-amber-300">
+                    1.4
+                </span>
+                <div>
+                    <h3 class="text-base font-bold text-gray-900 dark:text-white">
+                        Addresses
+                    </h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        MCA registered office records compared side-by-side with GST principal place of business
+                        registrations.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6">
+
+                  
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
+                        1.4.1 MCA Registered Address
+                    </h4>
+                    <span class="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-brand-primary-blue dark:bg-blue-900/40 dark:text-blue-300">
+                        Statutory
+                        Head Office
                     </span>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
-                            Industry &amp; Principle Productions and Services
-                        </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            Industrial DNA classifications according to MCA National Industrial Classification (NIC), Indian
-                            Trade Classification (ITC), and GSTIN HSN/SAC codes.
-                        </p>
-                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    CIN / LLPIN
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-mono font-bold text-brand-primary-blue dark:text-blue-400">@(p.mcaAddress.cin)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Address Type &amp; Active
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-gray-800 dark:text-gray-200 font-medium">@(p.mcaAddress.addressType)</span>
+                                            <span class="rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">@p.mcaAddress.isActive</span>
+                                        </div>
+                                    </td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Street
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300 leading-relaxed">@(p.mcaAddress.streetAddress)</td>
+
+                                }
+
+                            </tr>
+
+                          
+                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
+                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
+                                    Location Breakdown
+                                </td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+
+                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
+                                        <div class="space-y-1 text-gray-700 dark:text-gray-300">
+                                            <div>City: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.city)</strong></div>
+                                            <div>State: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.state)</strong></div>
+                                            <div>PIN Code: <strong class="font-mono text-gray-900 dark:text-white">@(p.mcaAddress.pinCode)</strong></div>
+                                            <div>Country: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.country)</strong></div>
+                                        </div>
+                                    </td>
+
+                                }
+
+                            </tr>
+
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-                
-            <div class="space-y-6">
-
                   
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
-                            1.3.1. Based on NIC Code from MCA
-                        </h4>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Main Division
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-medium text-gray-900 dark:text-white">
-                                            <div class="flex items-center gap-2">
-                                                <span class="rounded bg-blue-100 px-1.5 py-0.5 font-mono text-[11px] font-bold text-brand-primary-blue dark:bg-blue-900/40 dark:text-blue-300">@(p.nic.mainDivision)</span>
-                                                <span>@(p.nic.mainDivisionDescription)</span>
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Main Group
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.mainGroupDescription)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Industry Group
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.industryGroupDescription)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Industry Description
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.industryDescription)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Detailed Description
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.nic.detailedDescription)</td>
-
-                                    }
-
-                                </tr>
-
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">1.4.2 GST Registered Addresses</h4>
+                    <span class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">All GST registrations returned</span>
                 </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-gray-50 dark:bg-gray-900/80">
+                            <tr>
+                                <th class="py-3 px-4 w-64 text-gray-700 dark:text-gray-300">GST Portal Records</th>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+                                    <th class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700">
+                                        <div class="font-bold text-gray-900 dark:text-white">@p.company</div>
+                                        <div class="font-mono text-gray-500 dark:text-gray-400">@p.cin</div>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            <tr>
+                                <td class="py-3 px-4 align-top font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">Registered addresses</td>
+                                @foreach (var p in Model.selectedPeers)
+                                {
+                                    <td class="py-3 px-4 align-top border-l border-gray-100 dark:border-gray-700">
+                                        @if (p.gstAddresses.Count == 0)
+                                        {
+                                            <span class="text-gray-500 dark:text-gray-400">No GST registration records returned.</span>
+                                        }
+                                        @foreach (var gst in p.gstAddresses)
+                                        {
+                                            var gstStateText = (gst.isActive ?? "").Trim();
+                                            var gstStateClass = gstStateText.Equals("Active", StringComparison.OrdinalIgnoreCase)
+                                                ? "pp-gst-status-active"
+                                                : gstStateText.Contains("cancel", StringComparison.OrdinalIgnoreCase) || gstStateText.Equals("Inactive", StringComparison.OrdinalIgnoreCase)
+                                                    ? "pp-gst-status-cancelled"
+                                                    : gstStateText.Contains("suspend", StringComparison.OrdinalIgnoreCase)
+                                                        ? "pp-gst-status-suspended" : "pp-gst-status-other";
+                                            <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                                <div class="mb-2 flex items-center justify-between gap-2">
+                                                    @if (Model.Access.CanViewCompanyIdentifiers)
+                                                    {
+                                                        <strong class="pp-id-chip pp-gstin-chip">@gst.gstn</strong>
+                                                    }
+                                                    else
+                                                    {
 
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
-                            1.3.2 Based on ITC Code from MCA
-                        </h4>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        ITC 8 Digit Code
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-mono font-bold text-brand-primary-blue dark:text-blue-400">@(p.itc.itcCode)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Description
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300">@(p.itc.description)</td>
-
-                                    }
-
-                                </tr>
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
-                            1.3.3. Based on HSN/SAC Codes from GSTIN
-                        </h4>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        NATURE OF CORE BUSINESS ACTIVITY
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-semibold text-gray-900 dark:text-white">@(p.gstin_industry.natureOfCoreBusinessActivity)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        NATURE OF BUSINESS ACTIVITIES
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                            <div class="flex flex-wrap gap-1.5">
-                                                @foreach (var act in p.gstin_industry.natureOfBusinessActivities)
-                                                {
-
-                                                    <span class="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-brand-primary-blue dark:bg-blue-900/30 dark:text-blue-300">@(act.activity)</span>
-
-                                                }
-
+                                                        @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN"))
+                                                    }
+                                                    <span class="pp-gst-status @gstStateClass"><span class="pp-gst-status-dot" aria-hidden="true"></span>@StaticComparisonViewModel.Or(gstStateText, "Unavailable")</span>
+                                                </div>
+                                                <div class="space-y-1 text-gray-700 dark:text-gray-300">
+                                                    <div>Address type: <strong>@gst.addressType</strong></div>
+                                                    <div>Principal address: <strong>@StaticComparisonViewModel.Or(gst.streetAddress, "—")</strong></div>
+                                                    <div>Locality: <strong>@gst.locality</strong></div>
+                                                    <div class="pp-location-title">Location breakdown</div>
+                                                    <div>City: <strong>@StaticComparisonViewModel.Or(gst.city, "Not provided")</strong></div>
+                                                    <div>District: <strong>@gst.district</strong></div>
+                                                    <div>State: <strong>@gst.state</strong></div>
+                                                    <div>PIN Code: <strong class="font-mono">@gst.pinCode</strong></div>
+                                                    <div>Country: <strong>@gst.country</strong></div>
+                                                    <div>Business type: <strong>@gst.businessType</strong></div>
+                                                    <div>Registration date: <strong>@gst.registrationDate</strong></div>
+                                                    <div>Cancellation date: <strong>@gst.cancellationDate</strong></div>
+                                                </div>
                                             </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30 align-top">
-                                        SAC / HSN CODES &amp; DESCRIPTIONS
+                                        }
                                     </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 align-top">
-                                            <div class="space-y-2">
-                                                @foreach (var c in p.gstin_industry.sacHsnCodes)
-                                                {
-
-                                                    <div class="rounded-lg bg-gray-50 p-2 text-[11px] dark:bg-gray-900 border border-gray-100 dark:border-gray-700">
-                                                        <span class="font-mono font-bold text-brand-primary-blue dark:text-blue-400">@(c.code)</span>
-                                                        <span class="text-gray-400 mx-1">-</span>
-                                                        <span class="text-gray-700 dark:text-gray-300">@(c.description)</span>
-                                                    </div>
-
-                                                }
-
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </div>
-
-        </section>
-
-              
-              
-              
-        <section id="section-addresses" class="mb-10 scroll-mt-24">
-
-                
-            <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
-                <div class="flex items-center gap-3">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700 font-bold text-sm dark:bg-amber-900/40 dark:text-amber-300">
-                        1.4
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
-                            Addresses
-                        </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            MCA registered office records compared side-by-side with GST principal place of business
-                            registrations.
-                        </p>
-                    </div>
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-6">
-
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
-                            1.4.1 MCA Registered Address
-                        </h4>
-                        <span class="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-brand-primary-blue dark:bg-blue-900/40 dark:text-blue-300">
-                            Statutory
-                            Head Office
-                        </span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        CIN / LLPIN
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-mono font-bold text-brand-primary-blue dark:text-blue-400">@(p.mcaAddress.cin)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Address Type &amp; Active
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                            <div class="flex items-center gap-2">
-                                                <span class="text-gray-800 dark:text-gray-200 font-medium">@(p.mcaAddress.addressType)</span>
-                                                <span class="rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Active</span>
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Street
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300 leading-relaxed">@(p.mcaAddress.streetAddress)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Location Breakdown
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                            <div class="space-y-1 text-gray-700 dark:text-gray-300">
-                                                <div>City: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.city)</strong></div>
-                                                <div>State: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.state)</strong></div>
-                                                <div>PIN Code: <strong class="font-mono text-gray-900 dark:text-white">@(p.mcaAddress.pinCode)</strong></div>
-                                                <div>Country: <strong class="text-gray-900 dark:text-white">@(p.mcaAddress.country)</strong></div>
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-200">
-                            1.4.2 GST Registered Address
-                        </h4>
-                        <span class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                            GST
-                            Portal Records
-                        </span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        GST No (GSTIN)
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 min-w-[280px] border-l border-gray-100 dark:border-gray-700 font-mono font-bold text-emerald-700 dark:text-emerald-400">@(p.gstAddress.gstn)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Address Type &amp; Active
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                            <div class="flex items-center gap-2">
-                                                <span class="text-gray-800 dark:text-gray-200 font-medium">@(p.gstAddress.addressType)</span>
-                                                <span class="rounded bg-emerald-50 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Active</span>
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Street
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300 leading-relaxed">@(p.gstAddress.streetAddress)</td>
-
-                                    }
-
-                                </tr>
-
-                          
-                                <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                    <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30">
-                                        Location Breakdown
-                                    </td>
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                            <div class="space-y-1 text-gray-700 dark:text-gray-300">
-                                                <div>City: <strong class="text-gray-900 dark:text-white">@(p.gstAddress.city)</strong></div>
-                                                <div>State: <strong class="text-gray-900 dark:text-white">@(p.gstAddress.state)</strong></div>
-                                                <div>PIN Code: <strong class="font-mono text-gray-900 dark:text-white">@(p.gstAddress.pinCode)</strong></div>
-                                                <div>Country: <strong class="text-gray-900 dark:text-white">@(p.gstAddress.country)</strong></div>
-                                            </div>
-                                        </td>
-
-                                    }
-
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                  
+            @if (!Model.Access.CanViewEmployment || !Model.Access.CanViewEpfDetails)
+            {
+                @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("subsection-establishment-address-epf", "1.4.3 Establishment Address from EPF", "Establishment codes, names, addresses and locations are locked on your current plan.", new[] { "Establishment code", "Establishment name", "Establishment address", "City / District", "State / PIN / Country" }))
+            }
+            else
+            {
                 <div id="subsection-establishment-address-epf" class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
                     <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1356,268 +1149,15 @@
                     </div>
                 </div>
 
-            </div>
+            }
 
-        </section>
+        </div>
+
+    </section>
 
               
               
               
-        <section id="section-filings" class="mb-10 scroll-mt-24">
-
-                
-            <div class="mb-4 flex items-center justify-between border-b border-gray-200 pb-3 dark:border-gray-800">
-                <div class="flex items-center gap-3">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm dark:bg-emerald-900/40 dark:text-emerald-300">
-                        1.5
-                    </span>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900 dark:text-white">
-                            Filing &amp; Compliance Status
-                        </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            Chronological audit of compliance filings sorted from recent to oldest. Financial Year column
-                            kept first followed by Date of Filing.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-                
-            <div class="grid grid-cols-1 gap-8">
-
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3.5 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-100 text-emerald-800 font-bold text-xs dark:bg-emerald-950 dark:text-emerald-300">
-                                1.5.1
-                            </span>
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-100">
-                                Balance Sheet Filings- (AOC-4/AOC-4 XBRL)
-                            </h4>
-                        </div>
-                        <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            MCA Filing
-                        </span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-gray-50/90 border-b border-gray-200 dark:bg-gray-900/60 dark:border-gray-700">
-                                <tr>
-
-                                    <th scope="col" class="py-3.5 px-4 w-48 text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 sticky left-0 bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur-xs z-10">
-                                        Financial Year
-                                    </th>
-
-                            
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <th scope="col" class="py-3.5 px-4 min-w-[240px] max-w-[300px] border-l border-gray-200 dark:border-gray-700">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <h5 class="font-bold text-gray-900 dark:text-white text-xs leading-snug">@(p.company)</h5>
-                                                    <div class="font-mono text-[10px] text-gray-500 mt-0.5">@(p.cin)</div>
-                                                </div>
-                                                <span class="shrink-0 inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800 shadow-2xs">@(Model.getFilingSummary(p, "balanceSheetFilings"))</span>
-                                            </div>
-                                        </th>
-
-                                    }
-
-                                </tr>
-                            </thead>
-
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                @foreach (var fy in Model.getDistinctFinancialYears("balanceSheetFilings"))
-                                {
-
-                                    <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-750/50">
-
-                                        <td class="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white sticky left-0 bg-white dark:bg-gray-800 z-10 border-r border-gray-100 dark:border-gray-700/60">@(fy)</td>
-
-                              
-                                        @foreach (var p in Model.selectedPeers)
-                                        {
-
-                                            <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-
-                                                @if (((Model.getFilingCell(p, fy, "balanceSheetFilings").status == "filed") == true))
-                                                {
-
-                                                    <div class="flex items-center gap-1.5 font-mono text-gray-800 dark:text-gray-200 font-medium">
-                                                        <svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                                        </svg>
-                                                        <span>@(Model.getFilingCell(p, fy, "balanceSheetFilings").label)</span>
-                                                    </div>
-
-                                                }
-
-
-                                  
-                                                @if (((Model.getFilingCell(p, fy, "balanceSheetFilings").status == "na") == true))
-                                                {
-
-                                                    <span class="font-mono text-xs font-semibold text-gray-400 dark:text-gray-500">
-                                                        NA
-                                                    </span>
-
-                                                }
-
-
-                                  
-                                                @if (((Model.getFilingCell(p, fy, "balanceSheetFilings").status == "not_filed") == true))
-                                                {
-
-                                                    <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 uppercase tracking-wider dark:bg-rose-950/60 dark:border-rose-900/60 dark:text-rose-300">
-                                                        <svg class="h-3 w-3 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                                        </svg>
-                                                        NOT FILED
-                                                    </span>
-
-                                                }
-
-                                                @if (((Model.getFilingCell(p, fy, "balanceSheetFilings").status == "unknown") == true))
-                                                {
-                                                    <span class="text-xs font-medium text-gray-400 dark:text-gray-500">Unavailable</span>
-                                                }
-                                            </td>
-
-                                        }
-
-                                    </tr>
-
-                                }
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                  
-                <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden dark:border-gray-800 dark:bg-gray-800">
-                    <div class="bg-gray-50 px-4 py-3.5 border-b border-gray-200 dark:bg-gray-900/80 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 text-brand-primary-blue font-bold text-xs dark:bg-blue-950 dark:text-blue-300">
-                                1.5.2
-                            </span>
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-100">
-                                Annual Return Filings (MGT - 7)
-                            </h4>
-                        </div>
-                        <span class="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary-blue dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                            MCA Filing
-                        </span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-gray-50/90 border-b border-gray-200 dark:bg-gray-900/60 dark:border-gray-700">
-                                <tr>
-
-                                    <th scope="col" class="py-3.5 px-4 w-48 text-[11px] font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 sticky left-0 bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur-xs z-10">
-                                        Financial Year
-                                    </th>
-
-                            
-                                    @foreach (var p in Model.selectedPeers)
-                                    {
-
-                                        <th scope="col" class="py-3.5 px-4 min-w-[240px] max-w-[300px] border-l border-gray-200 dark:border-gray-700">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <h5 class="font-bold text-gray-900 dark:text-white text-xs leading-snug">@(p.company)</h5>
-                                                    <div class="font-mono text-[10px] text-gray-500 mt-0.5">@(p.cin)</div>
-                                                </div>
-                                                <span class="shrink-0 inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-primary-blue border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 shadow-2xs">@(Model.getFilingSummary(p, "annualReturnFilings"))</span>
-                                            </div>
-                                        </th>
-
-                                    }
-
-                                </tr>
-                            </thead>
-
-                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-                                @foreach (var fy in Model.getDistinctFinancialYears("annualReturnFilings"))
-                                {
-
-                                    <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-750/50">
-
-                                        <td class="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white sticky left-0 bg-white dark:bg-gray-800 z-10 border-r border-gray-100 dark:border-gray-700/60">@(fy)</td>
-
-                              
-                                        @foreach (var p in Model.selectedPeers)
-                                        {
-
-                                            <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-
-                                                @if (((Model.getFilingCell(p, fy, "annualReturnFilings").status == "filed") == true))
-                                                {
-
-                                                    <div class="flex items-center gap-1.5 font-mono text-gray-800 dark:text-gray-200 font-medium">
-                                                        <svg class="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                                        </svg>
-                                                        <span>@(Model.getFilingCell(p, fy, "annualReturnFilings").label)</span>
-                                                    </div>
-
-                                                }
-
-
-                                  
-                                                @if (((Model.getFilingCell(p, fy, "annualReturnFilings").status == "na") == true))
-                                                {
-
-                                                    <span class="font-mono text-xs font-semibold text-gray-400 dark:text-gray-500">
-                                                        NA
-                                                    </span>
-
-                                                }
-
-
-                                  
-                                                @if (((Model.getFilingCell(p, fy, "annualReturnFilings").status == "not_filed") == true))
-                                                {
-
-                                                    <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700 uppercase tracking-wider dark:bg-rose-950/60 dark:border-rose-900/60 dark:text-rose-300">
-                                                        <svg class="h-3 w-3 text-rose-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                                        </svg>
-                                                        NOT FILED
-                                                    </span>
-
-                                                }
-
-                                                @if (((Model.getFilingCell(p, fy, "annualReturnFilings").status == "unknown") == true))
-                                                {
-                                                    <span class="text-xs font-medium text-gray-400 dark:text-gray-500">Unavailable</span>
-                                                }
-                                            </td>
-
-                                        }
-
-                                    </tr>
-
-                                }
-
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-            </div>
-
-        </section>
-
-    </div>
-
-
-
+    @await Html.PartialAsync("_FilingSections", Model)
+</div>
 </details>

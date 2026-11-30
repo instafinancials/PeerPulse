@@ -1,0 +1,32 @@
+@model ReportDetailEditModel
+@{
+    Layout="_DashboardLayout";
+    var heading=Model.Section=="web"?"Edit Web & Social Media":Model.Section=="hsn"?"Edit HSN / SAC Codes":"Edit Industry Classification";
+    ViewData["Title"]=heading;
+    ViewData["ComparisonDraftId"]=Model.DraftId;
+}
+<link rel="stylesheet" href="~/css/report-edit.css" asp-append-version="true" />
+<section class="pp-report-edit">
+    <header class="pp-edit-header">
+        <div><p class="pp-edit-eyebrow">PEER COMPARE REPORT</p><h1>@heading</h1><p>@Model.CompanyName · @Model.Identifier</p></div>
+        <a href="@Model.ReturnUrl" class="pp-edit-button">Back to report</a>
+    </header>
+    <div class="pp-edit-notice">These edits apply to your reports. Use <strong>Restore source values</strong> to remove your changes for this section.</div>
+    @if(!string.IsNullOrWhiteSpace(Model.Error))
+    { <div class="pp-edit-error" role="alert">@Model.Error</div> }
+    <form method="post" asp-controller="ReportDetails" asp-action="Edit" asp-antiforgery="true" class="pp-edit-card">
+        <input asp-for="DraftId" type="hidden" /><input asp-for="PeerId" type="hidden" />
+        <input asp-for="Section" type="hidden" /><input asp-for="Version" type="hidden" />
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="All" class="pp-edit-error" role="alert"></div>
+        @if(Model.Section=="web") { @await Html.PartialAsync("_WebEdit",Model) }
+        else if(Model.Section=="industry") { @await Html.PartialAsync("_IndustryEdit",Model) }
+        else { @await Html.PartialAsync("_HsnEdit",Model) }
+        <footer class="pp-edit-actions">
+            <button type="submit" name="command" value="save" class="pp-edit-button pp-edit-primary">Save changes</button>
+            <a href="@Model.ReturnUrl" class="pp-edit-button">Cancel</a>
+            <a asp-action="Edit" asp-route-draftId="@Model.DraftId" asp-route-peerId="@Model.PeerId" asp-route-section="@Model.Section" asp-route-returnUrl="@Model.ReturnUrl" class="pp-edit-button">Reload</a>
+            <button type="submit" name="command" value="reset" formnovalidate class="pp-edit-button pp-edit-reset">Restore source values</button>
+        </footer>
+    </form>
+</section>
