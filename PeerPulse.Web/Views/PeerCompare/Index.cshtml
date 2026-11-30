@@ -1,13 +1,19 @@
-@model StaticComparisonViewModel
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
 @{
     Layout = "_DashboardLayout";
     ViewData["Title"] = "Comparison Report";
     ViewData["DashboardPage"] = "peer-compare";
     ViewData["ComparisonDraftId"] = Model.Source.DraftId;
+    ViewData["ReportPlanCode"] = Model.Access.PlanCode;
+    ViewData["ReportCompanyNames"] = Model.selectedPeers.Select(p => p.company).ToArray();
     var selectedPageSize = Context.Request.Query["pageSize"].ToString() == "0"
         ? 0 : Model.Source.PageSize;
 }
 <link rel="stylesheet" href="~/css/peer-compare.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/report-access.css" asp-append-version="true" />
+<script defer src="~/js/ReportSettings/report-access.js" asp-append-version="true"></script>
+@Html.AntiForgeryToken()
+@await Html.PartialAsync("_ReportPurchasePopup")
 <div class="static-peer-report flex-1 pb-24 font-inter">
     @await Html.PartialAsync("_StaticReportHeader", Model)
 
@@ -58,12 +64,62 @@
 
     @if (Model.selectedPeers.Count > 0)
     {
+        <div class="pp-company-doc-links no-print">
+            @foreach (var peer in Model.selectedPeers)
+            {
+                var id = Model.GetEditablePeerId(peer);
+                if (id > 0)
+                {
+                    <a asp-controller="ReportDocuments" asp-action="Index" asp-route-draftId="@Model.Source.DraftId" asp-route-peerId="@id">Documents: @peer.company</a>
+                }
+            }
+        </div>
         @await Html.PartialAsync("_ProfileMatrix", Model)
-        @await Html.PartialAsync("_WebSocialSection", Model)
-        @await Html.PartialAsync("_DirectorSection", Model)
-        @await Html.PartialAsync("_ChargesSection", Model)
-        @await Html.PartialAsync("_EmploymentSection", Model)
-        @await Html.PartialAsync("_FinancialMatrix", Model)
+        @if (Model.Access.CanViewWebSocial)
+        {
+            @await Html.PartialAsync("_WebSocialSection", Model)
+        }
+        else
+        {
+
+            @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("section-websocial", "Section 2: Web & Social Links", "Website and social profiles are locked on your current plan.", new[] { "Website overview", "Social media links" }, new[] { "subsection-web-overview", "subsection-web-table" }))
+        }
+        @if (Model.Access.CanViewDirectors)
+        {
+            @await Html.PartialAsync("_DirectorSection", Model)
+        }
+        else
+        {
+
+            @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("section-directors", "Section 3: Directors Master", "Director details and company appointments are locked on your current plan.", new[] { "DIN / Director name", "Designation / Appointment date", "Current company appointments", "Past company appointments", "Director profile and contacts" }, new[] { "subsection-director-count", "subsection-active-directors" }))
+        }
+        @if (Model.Access.CanViewCharges)
+        {
+            @await Html.PartialAsync("_ChargesSection", Model)
+        }
+        else
+        {
+
+            @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("section-charges", "Section 4: Charges Master", "Charge information is locked on your current plan.", new[] { "Charge summary", "Charge holder and amount details" }, new[] { "subsection-charges-summary", "subsection-charges-list" }))
+        }
+        @if (Model.Access.CanViewEmployment)
+        {
+            @await Html.PartialAsync("_EmploymentSection", Model)
+        }
+        else
+        {
+
+            @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("section-employees", "Section 5: Employee Master", "Employment and establishment information is locked on your current plan.", new[] { "Workforce KPIs", "Monthly employee trend", "Establishment details", "Establishment status" }, new[] { "subsection-employees-kpi", "subsection-employees-table", "subsection-establishment-details", "subsection-establishment-status" }))
+        }
+        @if (Model.Access.CanViewFinancials)
+        {
+            @await Html.PartialAsync("_FinancialMatrix", Model)
+        }
+        else
+        {
+
+            @await Html.PartialAsync("_ReportSectionLock", new global::PeerPulse.Web.Models.Subscriptions.ReportSectionLockModel("section-financials", "Section 6: Financial Summary", "Financial comparisons are locked on your current plan.", new[] { "Paid-up capital / Net worth", "Income / Revenue", "Expenses / PBT / Tax", "Net profit / Financial ratios" }, new[] { "subsection-financials-table" }))
+        }
     }
 
     @if (string.IsNullOrWhiteSpace(Model.Source.SearchInput))

@@ -1,9 +1,12 @@
+using System.Collections.Generic;
+
 namespace PeerPulse.Web.Models.Reports;
 
 // Server-side view shapes matching the supplied static template.
 // No sample company data is embedded.
 public sealed class StaticPeerNic
 {
+    public string code { get; set; } = "";
     public string mainDivision { get; set; } = "";
     public string mainDivisionDescription { get; set; } = "";
     public string mainGroupDescription { get; set; } = "";
@@ -25,6 +28,8 @@ public sealed class StaticPeerGstinIndustryNatureOfBusinessActivitiesItem
 
 public sealed class StaticPeerGstinIndustrySacHsnCodesItem
 {
+    public string gstin { get; set; } = "";
+    public string type { get; set; } = "";
     public string code { get; set; } = "";
     public string description { get; set; } = "";
 }
@@ -50,6 +55,7 @@ public sealed class StaticPeerMcaAddress
 
 public sealed class StaticPeerGstAddress
 {
+    public string locationSource { get; set; } = "";
     public string gstn { get; set; } = "";
     public string addressType { get; set; } = "";
     public string isActive { get; set; } = "";
@@ -58,24 +64,36 @@ public sealed class StaticPeerGstAddress
     public string city { get; set; } = "";
     public string state { get; set; } = "";
     public string country { get; set; } = "";
+    public string district { get; set; } = "";
+    public string locality { get; set; } = "";
+    public string businessType { get; set; } = "";
+    public string registrationDate { get; set; } = "";
+    public string cancellationDate { get; set; } = "";
 }
 
-public sealed class StaticPeerBalanceSheetFilingsItem
+public class StaticPeerFilingItem
 {
-    public string financialYear { get; set; } = "";
-    public string dataOfFilling { get; set; } = "";
-    public string status { get; set; } = "";
+    public string financialYear { get; set; } = ""; public string dataOfFilling { get; set; } = ""; public string status { get; set; } = "";
+    public long? documentId { get; set; }
+    public string formType { get; set; } = ""; public string fileName { get; set; } = "";
+    public bool documentAvailable { get; set; }
+    public string source { get; set; } = "";
 }
-
-public sealed class StaticPeerAnnualReturnFilingsItem
+public sealed class StaticPeerBalanceSheetFilingsItem : StaticPeerFilingItem { }
+public sealed class StaticPeerAnnualReturnFilingsItem : StaticPeerFilingItem { }
+public sealed class StaticDirectorCompany
 {
-    public string financialYear { get; set; } = "";
-    public string dataOfFilling { get; set; } = "";
-    public string status { get; set; } = "";
+    public string cin { get; set; } = ""; public string name { get; set; } = ""; public string status { get; set; } = "";
+    public string balanceSheetDate { get; set; } = ""; public string incorporated { get; set; } = ""; public string state { get; set; } = "";
+    public string designation { get; set; } = ""; public string appointment { get; set; } = ""; public string cessation { get; set; } = "";
+    public decimal? paidUpCapital { get; set; }
 }
-
 public sealed class StaticPeerDirectorsItem
 {
+    public List<StaticDirectorCompany> currentCompanies { get; set; } = new();
+    public List<StaticDirectorCompany> pastCompanies { get; set; } = new();
+    public string birthDate { get; set; } = ""; public string pan { get; set; } = ""; public string email { get; set; } = "";
+    public string phone { get; set; } = ""; public string address { get; set; } = ""; public string cessationDate { get; set; } = "";
     public string din { get; set; } = "";
     public string name { get; set; } = "";
     public string designation { get; set; } = "";
@@ -167,6 +185,8 @@ public sealed class StaticPeer
     public string company { get; set; } = "";
     public string tradeName { get; set; } = "";
     public string pan { get; set; } = "";
+    public string companyEmail { get; set; } = "";
+    public string companyPhone { get; set; } = "";
     public string gstin { get; set; } = "";
     public string groupId { get; set; } = "";
     public string groupName { get; set; } = "";
@@ -193,9 +213,14 @@ public sealed class StaticPeer
     public StaticPeerGstinIndustry gstin_industry { get; set; } = new();
     public StaticPeerMcaAddress mcaAddress { get; set; } = new();
     public StaticPeerGstAddress gstAddress { get; set; } = new();
+    public List<StaticPeerGstAddress> gstAddresses { get; set; } = new();
     public List<StaticPeerBalanceSheetFilingsItem> balanceSheetFilings { get; set; } = new();
     public List<StaticPeerAnnualReturnFilingsItem> annualReturnFilings { get; set; } = new();
     public List<StaticPeerDirectorsItem> directors { get; set; } = new();
+    public List<StaticPeerDirectorsItem> pastDirectors { get; set; } = new();
+    public decimal? publicEmployeeCount { get; set; }
+    public int? publicEstablishmentCount { get; set; }
+    public string publicEmployeeMonth { get; set; } = "";
     public List<StaticPeerChargesItem> charges { get; set; } = new();
     public List<StaticPeerEstablishmentsItem> establishments { get; set; } = new();
     public List<StaticPeerEmployeesItem> employees { get; set; } = new();
@@ -204,3 +229,5 @@ public sealed class StaticPeer
     public List<StaticPeerEstablishmentStatusItem> establishmentStatus { get; set; } = new();
     public List<StaticPeerAdditionalInfoItem> additionalInfo { get; set; } = new();
 }
+
+public sealed record ReportEditLinkModel(StaticComparisonViewModel Report, StaticPeer Peer, string Section, string Anchor);

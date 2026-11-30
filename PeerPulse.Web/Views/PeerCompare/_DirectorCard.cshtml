@@ -1,0 +1,55 @@
+@model PeerPulse.Web.Models.Subscriptions.DirectorCardModel
+@{var d=Model.Director;var access=Model.Report.Access;var popupPrefix="pp-directorship-"+Guid.NewGuid().ToString("N");var profileUrl=StaticComparisonViewModel.DirectorProfileUrl(d);}
+<article class="mb-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div><h4 class="font-bold">@d.name</h4><p class="text-xs text-gray-500">DIN: @d.din · @d.designation</p></div>
+        <span class="text-xs">@d.deactivationStatus · @d.disqualificationStatus</span>
+    </div>
+    @if(profileUrl is not null)
+    {<a href="@profileUrl" target="_blank" rel="noopener noreferrer" class="pp-director-profile-link">Full director profile <span aria-hidden="true">↗</span></a>}
+    <div class="pp-directorship-counts">
+    @foreach(var current in new[]{true,false})
+    {
+        var companies=current?d.currentCompanies:d.pastCompanies;
+        var popupId=popupPrefix+(current?"-current":"-past");
+        <div><span>@(current?"Current companies":"Past companies")</span>
+            <button type="button" class="pp-count-button" data-open-directorship="@popupId" aria-haspopup="dialog" aria-controls="@popupId" aria-label="Show @(current?"current":"past") companies for @d.name">@companies.Count</button>
+        </div>
+    }
+    </div>
+    <div class="mb-3 grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
+        <div>Appointment: <strong>@d.appointmentDate</strong></div><div>Cessation: <strong>@d.cessationDate</strong></div>
+        <div>PAN: @if(access.CanViewDirectorPersonal){<strong>@d.pan</strong>}else{@await Html.PartialAsync("_ReportLock",new ReportLockModel("Director personal information"))}</div>
+        <div>Date of birth: @if(access.CanViewDirectorPersonal){<strong>@d.birthDate</strong>}else{@await Html.PartialAsync("_ReportLock",new ReportLockModel("Director date of birth"))}</div>
+        @if(access.CanViewDirectorContacts)
+        {<div>Email: <strong>@d.email</strong></div><div>Phone: <strong>@d.phone</strong></div><div>Personal address: <strong>@d.address</strong></div>}
+        else{<div>Personal contacts/address: @await Html.PartialAsync("_ReportLock",new ReportLockModel("Director contact details"))</div>}
+    </div>
+    @foreach(var current in new[]{true,false})
+    {
+        var companies=current?d.currentCompanies:d.pastCompanies;
+        var popupId=popupPrefix+(current?"-current":"-past");
+        <dialog id="@popupId" class="pp-directorship-dialog" data-directorship-dialog aria-labelledby="@(popupId+"-title")">
+            <div class="pp-directorship-heading">
+                <div><h3 id="@(popupId+"-title")">@(current?"Current directorships":"Past directorships")</h3><p>@d.name · DIN @d.din · @companies.Count companies returned</p></div>
+                <button type="button" class="pp-pdf-button" data-close-directorship aria-label="Close directorship list">✕</button>
+            </div>
+            <div class="pp-directorship-table-wrap"><table class="pp-directorship-table">
+                <thead><tr><th>Company / CIN</th><th>Status</th><th>Last balance sheet</th><th>Basic information</th><th>Profile</th></tr></thead>
+                <tbody>
+                @if(companies.Count==0){<tr><td colspan="5">No company appointments returned.</td></tr>}
+                @foreach(var company in companies)
+                {
+                    <tr><td><strong>@company.name</strong><br /><span class="font-mono">@StaticComparisonViewModel.Or(company.cin,"Unavailable")</span></td>
+                        <td>@company.status</td><td>@company.balanceSheetDate</td>
+                        <td>Incorporated: @company.incorporated<br />State: @company.state<br />Paid-up capital: @Model.Report.formatValue(company.paidUpCapital)<br />Role: @company.designation</td>
+                        <td>@if(System.Text.RegularExpressions.Regex.IsMatch(company.cin,"^[A-Z0-9]{21}$"))
+                            {<a asp-controller="ReportSettings" asp-action="SelectPeer" asp-route-cin="@company.cin" class="pp-pdf-button">Select company peer</a>}
+                            else{<span>Unavailable</span>}</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+        </dialog>
+    }
+</article>

@@ -1,0 +1,73 @@
+﻿@model PeerPulse.Web.Models.Subscriptions.CompanyDocumentPage
+@inject Microsoft.Extensions.Options.IOptions<PeerPulse.Web.Models.Subscriptions.CompanyDocumentOptions> DocumentOptions
+@{
+    Layout = "_DashboardLayout"; ViewData["Title"] = "Company documents"; ViewData["ReportPlanCode"] = Model.PlanCode; ViewData["ComparisonDraftId"] = Model.DraftId; var pages = Math.Max(1, (Model.TotalDocuments + Model.PageSize - 1) / Model.PageSize);
+}
+<link rel="stylesheet" href="~/css/report-access.css" asp-append-version="true" />
+<script defer src="~/js/ReportSettings/report-access.js" asp-append-version="true"></script>
+@await Html.PartialAsync("_ReportPurchasePopup")
+<div class="pp-company-documents">
+    <h1 class="text-2xl font-bold">@Model.CompanyName</h1><p class="mb-5 text-sm text-gray-500">@Model.CompanyCin · Company PDFs</p>
+    <a asp-controller="PeerCompare" asp-action="Index" asp-route-draftId="@Model.DraftId" class="pp-pdf-button mb-4">Back to comparison</a>
+    <div class="pp-access-notice" role="note">
+        <strong>Your plan: @Model.PlanCode</strong>
+        <span>PDF access and remaining downloads are shown for each document. A lock means your plan or this PDF's allowance restricts access; it does not mean the filing is missing.</span>
+        @if (!DocumentOptions.Value.DeliveryEnabled)
+        {
+            <span>Document delivery is not connected yet. Downloads will be enabled when the document service is ready.</span>
+        }
+    </div>
+    <nav class="pp-company-doc-links" aria-label="Document categories">
+        <a asp-action="Index" asp-route-draftId="@Model.DraftId" asp-route-peerId="@Model.PeerId">All categories</a>
+        @foreach (var category in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-draftId="@Model.DraftId" asp-route-peerId="@Model.PeerId" asp-route-category="@category">@category</a>
+        }
+    </nav>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead><tr><th class="p-3">Category</th><th class="p-3">PDF</th><th class="p-3">Filing date</th><th class="p-3">Financial year</th><th class="p-3">Actions</th></tr></thead>
+            <tbody>
+                @if (Model.Documents.Count == 0)
+                {
+                    <tr><td colspan="5" class="p-4">No PDFs are currently listed in this category. This does not confirm that no filing was made.</td></tr>
+                }
+                @foreach (var doc in Model.Documents)
+                {
+                    <tr class="border-t border-gray-200 dark:border-gray-700">
+                        <td class="p-3">@doc.Category</td>
+                        <td class="p-3">@doc.FileName</td>
+                        <td class="p-3">@if(doc.CanViewFilingStatus){
+                            <span>@(doc.FilingDate?.ToString("dd-MMM-yyyy") ?? "Unavailable")</span>
+                        }else
+                        {
+
+                            @await Html.PartialAsync("_ReportLock", new PeerPulse.Web.Models.Subscriptions.ReportLockModel("Filing date"))
+                        }
+                    </td>
+                    <td class="p-3">@if(doc.CanViewFilingStatus){
+                        <span>@(doc.FinancialYear?.ToString() ?? "Not indexed")</span>
+                    }else
+                    {
+
+                        @await Html.PartialAsync("_ReportLock", new PeerPulse.Web.Models.Subscriptions.ReportLockModel("Financial year"))
+                    }
+                </td>
+                <td class="p-3">@await Html.PartialAsync("_DocumentActions", new PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.DraftId, Model.PeerId, doc))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>
+<nav class="pp-company-doc-links mt-4" aria-label="Document pages">
+    @if (Model.Page > 1)
+    {
+        <a asp-action="Index" asp-route-draftId="@Model.DraftId" asp-route-peerId="@Model.PeerId" asp-route-category="@Model.Category" asp-route-page="@(Model.Page - 1)">Previous</a>
+    }
+    <span>Page @Model.Page of @pages</span>
+    @if (Model.Page < pages)
+    {
+        <a asp-action="Index" asp-route-draftId="@Model.DraftId" asp-route-peerId="@Model.PeerId" asp-route-category="@Model.Category" asp-route-page="@(Model.Page + 1)">Next</a>
+    }
+</nav>
+</div>

@@ -1,0 +1,21 @@
+@model ReportDetailEditModel
+<div class="pp-edit-grid">
+<div class="pp-edit-field"><label asp-for="Values.IndustryCode">Industry code (2–5 digits)</label>
+<input asp-for="Values.IndustryCode" type="text" class="pp-edit-input" />
+<span asp-validation-for="Values.IndustryCode" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.DivisionDescription">Main division description</label>
+<input asp-for="Values.DivisionDescription" type="text" class="pp-edit-input" />
+<span asp-validation-for="Values.DivisionDescription" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.GroupDescription">Main group description</label>
+<input asp-for="Values.GroupDescription" type="text" class="pp-edit-input" />
+<span asp-validation-for="Values.GroupDescription" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.IndustryGroupDescription">Industry group description</label>
+<input asp-for="Values.IndustryGroupDescription" type="text" class="pp-edit-input" />
+<span asp-validation-for="Values.IndustryGroupDescription" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.IndustryDescription">Industry description</label>
+<textarea asp-for="Values.IndustryDescription" rows="4" class="pp-edit-input"></textarea>
+<span asp-validation-for="Values.IndustryDescription" class="pp-edit-field-error"></span></div>
+<div class="pp-edit-field"><label asp-for="Values.DetailedDescription">Detailed description</label>
+<textarea asp-for="Values.DetailedDescription" rows="4" class="pp-edit-input"></textarea>
+<span asp-validation-for="Values.DetailedDescription" class="pp-edit-field-error"></span></div>
+</div>

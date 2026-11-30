@@ -1,0 +1,35 @@
+@model ReportDetailEditModel
+<div class="pp-edit-grid">
+    <div class="pp-edit-field"><label asp-for="Values.CoreBusinessActivity">Nature of core business activity</label><input asp-for="Values.CoreBusinessActivity" class="pp-edit-input" /></div>
+    <div class="pp-edit-field"><label asp-for="Values.BusinessActivities">Business activities — one per line</label><textarea asp-for="Values.BusinessActivities" rows="4" class="pp-edit-input"></textarea></div>
+</div>
+<p class="pp-edit-help">Choose a GSTIN belonging to this company. Keep codes as text to preserve leading zeroes. These are your report entries.</p>
+@if(Model.AllowedGstins.Count==0)
+{ <p class="pp-edit-notice">No GST registrations were found for the company PAN. HSN/SAC rows cannot be saved until the correct registration is available.</p> }
+<div class="pp-edit-table-scroll">
+<table class="pp-edit-table">
+    <thead><tr><th>GSTIN</th><th>Type</th><th>Code</th><th>Description</th><th>Action</th></tr></thead>
+    <tbody>
+    @for(var i=0;i<Model.Values.Codes.Count;i++)
+    {
+        <tr>
+            <td><label class="pp-edit-sr" for="Values_Codes_@(i)__GstIn">GSTIN row @(i+1)</label>
+                <select asp-for="Values.Codes[i].GstIn" class="pp-edit-input"><option value="">Select GSTIN</option>
+                    @foreach(var gstin in Model.AllowedGstins) { <option value="@gstin">@gstin</option> }
+                </select><span asp-validation-for="Values.Codes[i].GstIn" class="pp-edit-field-error"></span></td>
+            <td><label class="pp-edit-sr" for="Values_Codes_@(i)__Type">Code type row @(i+1)</label>
+                <select asp-for="Values.Codes[i].Type" class="pp-edit-input"><option value="HSN">HSN</option><option value="SAC">SAC</option></select></td>
+            <td><label class="pp-edit-sr" for="Values_Codes_@(i)__Code">Code row @(i+1)</label>
+                <input asp-for="Values.Codes[i].Code" class="pp-edit-input" inputmode="numeric" maxlength="8" />
+                <span asp-validation-for="Values.Codes[i].Code" class="pp-edit-field-error"></span></td>
+            <td><label class="pp-edit-sr" for="Values_Codes_@(i)__Description">Description row @(i+1)</label>
+                <textarea asp-for="Values.Codes[i].Description" class="pp-edit-input" rows="2"></textarea>
+                <span asp-validation-for="Values.Codes[i].Description" class="pp-edit-field-error"></span></td>
+            <td><button type="submit" name="command" value="remove-code:@i" formnovalidate class="pp-edit-button">Remove</button></td>
+        </tr>
+    }
+    </tbody>
+</table>
+</div>
+<button type="submit" name="command" value="add-code" formnovalidate class="pp-edit-button">+ Add code row</button>
+<p class="pp-edit-help">Adding or removing a row does not save it. Select Save changes when finished. Maximum 25 rows.</p>
