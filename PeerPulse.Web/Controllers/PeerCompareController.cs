@@ -1,15 +1,16 @@
-using System.Text;
-using System.Text.Json;
-using System.Globalization;
-using System.Diagnostics;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
 using PeerPulse.Web.Models.Reports;
+using PeerPulse.Web.Models.Subscriptions;
 using PeerPulse.Web.Services;
-using PeerPulse.Web.Models;
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 
 namespace PeerPulse.Web.Controllers;
 
@@ -24,13 +25,15 @@ public sealed class PeerCompareController : Controller
     private readonly IReportDetailEditService _edits;
     private readonly ReportDocumentService _documents;
     private readonly ILogger<PeerCompareController> _logger;
+    private readonly ReportUiOptions _uiOptions;
 
-    public PeerCompareController(IPeerComparisonService service, IReportDetailEditService edits, ReportDocumentService documents, ILogger<PeerCompareController> logger)
+    public PeerCompareController(IPeerComparisonService service, IReportDetailEditService edits, ReportDocumentService documents, ILogger<PeerCompareController> logger, IOptions<ReportUiOptions> uiOptions)
     {
         _service = service;
         _edits = edits;
         _documents = documents;
         _logger = logger;
+        _uiOptions = uiOptions.Value;
     }
 
     [HttpGet("Selection")]
@@ -64,7 +67,7 @@ public sealed class PeerCompareController : Controller
     [HttpGet("")]
     [HttpGet("Index")]
     public Task<IActionResult> Index(Guid draftId, int page = 1, string? searchInput = null,
-        string? financialYear = null, int pageSize = 5,
+        string? financialYear = null, int pageSize = 0,
         CancellationToken cancellationToken = default) =>
         RunAsync("ReportPage", draftId, null, async (userId, ct) =>
             View("Index", await LoadPageAsync(userId, draftId, page, pageSize, searchInput, financialYear, ct)),
@@ -72,7 +75,7 @@ public sealed class PeerCompareController : Controller
 
     [HttpGet("ExportCsv")]
     public Task<IActionResult> ExportCsv(Guid draftId, int page = 1, string? searchInput = null,
-        string? financialYear = null, int pageSize = 5,
+        string? financialYear = null, int pageSize = 0,
         CancellationToken cancellationToken = default) =>
         RunAsync("ExportCsv", draftId, null, async (userId, ct) =>
         {
@@ -83,6 +86,10 @@ public sealed class PeerCompareController : Controller
             text.AppendLine("Currency," + CsvCell(model.preferences.currency));
             text.AppendLine("Scale," + CsvCell(model.preferences.financialFormat));
             text.AppendLine("USD-INR rate," + model.preferences.exchangeRate.ToString(CultureInfo.InvariantCulture));
+            text.AppendLine("Plan," + CsvCell(model.Access.PlanCode));
+            foreach (var section in new[]{("Web and Social",model.Access.CanViewWebSocial),("Directors",model.Access.CanViewDirectors),
+                ("Charges",model.Access.CanViewCharges),("Employment",model.Access.CanViewEmployment),("Financials",model.Access.CanViewFinancials),("Filing status",model.Access.CanViewFilingStatus)})
+                text.AppendLine(CsvCell(section.Item1 + " access") + "," + CsvCell(section.Item2 ? "Available" : "Locked on current plan"));
             text.AppendLine("Field," + string.Join(",", model.selectedPeers.Select(p => CsvCell(p.company))));
             var columns = model.selectedPeers.Select(p => Flatten(
                 JsonSerializer.SerializeToElement(p))).ToArray();
@@ -96,6 +103,8 @@ public sealed class PeerCompareController : Controller
                 foreach (var column in columns)
                 {
                     var value = column.GetValueOrDefault(key, "");
+                    if (!model.Access.CanViewCompanyIdentifiers && ((key is "pan" or "tan" or "gstin") || key.EndsWith(".gstn", StringComparison.Ordinal) || key.EndsWith(".gstin", StringComparison.Ordinal))) value = "Locked on current plan";
+                    if (!model.Access.CanViewCompanyContacts && (key is "companyEmail" or "companyPhone")) value = "Locked on current plan";
                     var moneyFields = new[] { "authorisedCapital", "paidUpCapital", "amount", "pfAmount",
                         "netWorth", "totalIncome", "totalExpense", "profitBeforeTax", "incomeTax", "profitAfterTax" };
                     if (moneyFields.Any(field => key == field || key.EndsWith("." + field, StringComparison.Ordinal)) &&
@@ -147,24 +156,13 @@ public sealed class PeerCompareController : Controller
     private async Task<StaticComparisonViewModel> LoadPageAsync(int userId, Guid draftId,
         int page, int pageSize, string? searchInput, string? financialYear, CancellationToken ct)
     {
-        if (pageSize is not (0 or 3 or 4 or 5 or 10))
-            throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
-                "Choose 3, 4, 5, 10, or All companies (up to 10).");
-        if (page < 1)
-            throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
-                "Page must be greater than zero.");
-        _logger.LogInformation("Report page load started. Page={Page}; PageSize={PageSize}; HasSearch={HasSearch}",
-            page, pageSize, !string.IsNullOrWhiteSpace(searchInput));
+        // Page and pageSize are retained in the route signature for old bookmarks only.
+        // Always load the complete owned selection; the policy service enforces the plan cap.
         var selection = await _service.GetSelectionAsync(userId, draftId, ct);
-        if (pageSize == 0)
-        {
-            if (selection.Peers.Count > 10)
-                throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
-                    "All companies is available for up to 10 selected peers. Use paged comparison for larger selections.");
-            pageSize = Math.Max(1, selection.Peers.Count);
-        }
-        _logger.LogInformation("Report paging resolved. Page={Page}; PageSize={PageSize}; TotalSelected={TotalSelected}",
-            page, pageSize, selection.Peers.Count);
+        page = 1;
+        pageSize = Math.Max(1, selection.Peers.Count);
+        _logger.LogInformation("Single comparison load. SelectedCount={SelectedCount}; HasSearch={HasSearch}",
+            selection.Peers.Count, !string.IsNullOrWhiteSpace(searchInput));
         var preferences = selection.Preferences
             ?? throw new InvalidDataException("Saved report preferences are unavailable.");
         var items = new List<ComparisonReportItemViewModel>();
@@ -179,13 +177,8 @@ public sealed class PeerCompareController : Controller
                 draftId, 1, 1, pageSize, searchInput.Trim(), items), preferences, financialYear), ct);
         }
 
-        var totalPages = Math.Max(1, (selection.Peers.Count + pageSize - 1) / pageSize);
-        if (page > totalPages)
-            throw new ComparisonReportException(ComparisonFailure.InvalidRequest,
-                "The requested report page is unavailable.");
-
         // Sequential calls: never run Task.WhenAll on the shared scoped DbContext.
-        foreach (var selected in selection.Peers.Skip((page - 1) * pageSize).Take(pageSize))
+        foreach (var selected in selection.Peers)
         {
             var label = selected.Name ?? selected.Identifier ?? "Selected peer";
             if (!selected.CanLoad)
@@ -220,7 +213,8 @@ public sealed class PeerCompareController : Controller
             draftId, page, selection.Peers.Count, pageSize, null, items), preferences, financialYear), ct);
     }
 
-    private async Task<StaticComparisonViewModel> WithEditsAsync(int userId, Guid draftId,StaticComparisonViewModel model, CancellationToken ct)
+    private async Task<StaticComparisonViewModel> WithEditsAsync(int userId, Guid draftId,
+        StaticComparisonViewModel model, CancellationToken ct)
     {
         await _edits.ApplyAsync(userId, draftId, model, ct);
         await _documents.PopulateAsync(userId, draftId, model, ct);
@@ -242,7 +236,7 @@ public sealed class PeerCompareController : Controller
             ["PeerId"] = peerId
         });
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(requestCancellation);
-        deadline.CancelAfter(TimeSpan.FromSeconds(40));
+        deadline.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(_uiOptions.RequestTimeoutSeconds, 30, 300)));
         var timer = Stopwatch.StartNew();
         _logger.LogInformation("Comparison request started. TraceId={TraceId}; Operation={Operation}",
             HttpContext.TraceIdentifier, operation);
@@ -296,6 +290,13 @@ public sealed class PeerCompareController : Controller
             _logger.LogWarning("Comparison SQL cancelled at the request deadline. SqlErrorNumber: {SqlErrorNumber}",
                 exception.Number);
             return Failure(504, "report_timeout", "The report took too long. Please try again.");
+        }
+        catch (SqlException exception) when (exception.Number is 52702 or 52703 or 52704)
+        {
+            _logger.LogWarning("Report access rejected. SqlNumber={SqlNumber}", exception.Number);
+            return Failure(exception.Number == 52703 ? 503 : 403, "report_plan_limit",
+                exception.Number == 52704 ? "This saved comparison exceeds your current plan's company limit. Select fewer peers and open the report again." :
+                exception.Number == 52702 ? "An active subscription is required." : "Report plan permissions are not configured.");
         }
         catch (SqlException exception) when (exception.Number == -2)
         {

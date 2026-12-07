@@ -1,46 +1,20 @@
 @model global::PeerPulse.Web.Models.Reports.ReportEditLinkModel
-
 @{
     var peerId = Model.Report.GetEditablePeerId(Model.Peer);
-
-    var editSection = (Model.Section ?? "")
-        .Trim()
-        .ToLowerInvariant();
-
-    var allowed =
-        editSection == "industry" ||
-        (editSection == "web" && Model.Report.Access.CanViewWebSocial);
-
-    var label = editSection == "web"
-        ? "Edit website & media"
-        : "Edit industry";
-
-    var returnUrl =
-        Context.Request.PathBase.ToString() +
-        Context.Request.Path.ToString() +
-        Context.Request.QueryString.ToString() +
-        "#" + Model.Anchor;
+    var editSection = (Model.Section ?? "").Trim().ToLowerInvariant();
+    var allowed = editSection == "web" && Model.Report.Access.CanViewWebSocial;
+    var label = "Edit website & media";
+    var returnUrl = Context.Request.PathBase.ToString() + Context.Request.Path.ToString()
+        + Context.Request.QueryString.ToString() + "#" + Model.Anchor;
 }
-
 @if (allowed && peerId > 0)
 {
-    <div class="mt-2 no-print">
-        <a asp-controller="ReportDetails"
-           asp-action="Edit"
-           asp-route-draftId="@Model.Report.Source.DraftId"
-           asp-route-peerId="@peerId"
-           asp-route-section="@(editSection)"
-           asp-route-returnUrl="@(returnUrl)"
-           class="pp-pdf-button"
-           title="@label for @Model.Peer.company">
-            @label
+    <span class="pp-edit-icon-wrap no-print">
+        <a asp-controller="ReportDetails" asp-action="Edit"
+           asp-route-draftId="@Model.Report.Source.DraftId" asp-route-peerId="@peerId"
+           asp-route-section="@(editSection)" asp-route-returnUrl="@(returnUrl)"
+           class="pp-icon-button" title="@label for @Model.Peer.company" aria-label="@label for @Model.Peer.company">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z" /></svg>
         </a>
-
-        @if (Model.Report.HasReportEdit(Model.Peer, editSection))
-        {
-            <span class="ml-2 text-xs text-gray-500">
-                Your edits
-            </span>
-        }
-    </div>
+    </span>
 }

@@ -1,0 +1,88 @@
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
+<details id="section-directors" class="pp-starter-directors report-native-section mb-10" open>
+    <summary class="pp-starter-director-heading report-native-heading mb-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-5 dark:border-indigo-900 dark:bg-gray-800">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <span class="pp-starter-director-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                </span>
+                <div>
+                    <span class="pp-starter-plan rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300">Starter</span>
+                    <h2 class="mt-1 text-lg font-bold text-gray-900 dark:text-white">Section 3: Directors Master</h2>
+                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Director names, designations and appointment dates are included.</p>
+                </div>
+            </div>
+            <span class="pp-starter-collapse inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+                <span><span class="report-expand-label">Expand Directors Master</span><span class="report-collapse-label">Collapse Directors Master</span></span>
+                <svg class="report-toggle-chevron h-4 w-4" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </span>
+        </div>
+    </summary>
+
+    <span id="subsection-director-count" aria-hidden="true"></span><span id="subsection-directors-list" aria-hidden="true"></span>
+    @foreach (var current in new[] { true, false })
+    {
+        var sectionId = current ? "subsection-active-directors" : "subsection-past-directors";
+        var headingId = current ? "pp-starter-current-heading" : "pp-starter-past-heading";
+        <section id="@sectionId" class="pp-starter-director-section mb-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs dark:border-gray-800 dark:bg-gray-800" aria-labelledby="@headingId">
+            <div class="pp-starter-list-heading flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
+                <span class="pp-starter-section-number flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">@(current ? "3.2" : "3.3")</span>
+                <h3 id="@headingId" class="text-xs font-bold uppercase tracking-wider text-gray-800 dark:text-gray-100">@(current ? "List of Current Directors" : "List of Past / Inactive Directors")</h3>
+            </div>
+            <div class="pp-company-lane pp-starter-director-lane" data-company-cards data-company-card-width="350" role="region" tabindex="0"
+                 aria-label="@(current ? "Current directors by company; scroll horizontally" : "Past directors by company; scroll horizontally")"
+                 style="display:flex;flex-wrap:nowrap;gap:16px;overflow-x:auto;max-width:100%;padding:16px;box-sizing:border-box;--pp-company-card-width:min(350px,calc(100vw - 64px));">
+                @foreach (var peer in Model.selectedPeers)
+                {
+                    var rows = Model.GetBasicDirectors(peer, current);
+                    <section class="pp-company-panel pp-starter-company rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900"
+                             style="flex:0 0 var(--pp-company-card-width);width:var(--pp-company-card-width);min-width:var(--pp-company-card-width);box-sizing:border-box;">
+                        <div class="pp-starter-company-heading mb-4 flex items-start gap-3 border-b border-gray-200 pb-3 dark:border-gray-700">
+                            <span class="pp-starter-company-initial flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300" aria-hidden="true">@StaticComparisonViewModel.Or(peer.company, "P").Substring(0, 1)</span>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-bold leading-snug text-gray-900 dark:text-white">@peer.company</h4>
+                                <p class="mt-1 font-mono text-[10px] text-gray-500 dark:text-gray-400">@peer.cin</p>
+                            </div>
+                        </div>
+                        @if (rows.Count == 0)
+                        {
+                            <div class="pp-starter-director-empty rounded-xl border border-dashed border-gray-200 bg-white p-5 text-center text-xs text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></svg>
+                                <p>@(current ? "No current director appointments returned." : "No past director appointments returned.")</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pp-starter-director-list space-y-3" data-limit-list>
+                                @foreach (var director in rows)
+                                {
+                                    <article class="pp-starter-director-card rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+                                        <div class="pp-starter-director-card-heading flex items-start justify-between gap-3">
+                                            <h5 class="min-w-0 text-xs font-bold leading-snug text-gray-900 dark:text-white">@StaticComparisonViewModel.Or(director.Name, "Name unavailable")</h5>
+                                            <span class="pp-starter-designation rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300">@StaticComparisonViewModel.Or(director.Designation, "Designation unavailable")</span>
+                                        </div>
+                                        <dl class="pp-starter-appointment mt-3 flex items-start justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-[11px] dark:bg-gray-900">
+                                            <dt class="text-gray-500 dark:text-gray-400">Appointment date</dt>
+                                            <dd class="font-semibold text-gray-800 dark:text-gray-200">@StaticComparisonViewModel.Or(director.AppointmentDate, "Not recorded")</dd>
+                                        </dl>
+                                    </article>
+                                }
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="pp-starter-director-upgrade no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-gray-800">
+        <div>
+            <h3 class="text-xs font-semibold text-gray-800 dark:text-gray-200">More director details</h3>
+            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">DIN, personal details, profiles and other company directorships require an upgrade.</p>
+        </div>
+        <button type="button" class="pp-ui-button pp-ui-primary inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
+                data-report-upgrade data-plan-code="@Model.Access.PlanCode" data-upgrade-feature="DIN, personal details, profiles and other company directorships">
+            Upgrade to Growth <span aria-hidden="true">→</span>
+        </button>
+    </div>
+</details>

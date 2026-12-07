@@ -1,0 +1,7 @@
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
+<thead><tr><th scope="col">Company / Metric</th>
+@foreach (var company in Model.selectedPeers)
+{
+    <th scope="col"><span class="pp-filing-company">@company.company</span><small>@company.cin</small></th>
+}
+</tr></thead>

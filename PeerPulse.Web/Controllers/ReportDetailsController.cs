@@ -25,7 +25,7 @@ public sealed class ReportDetailsController : Controller
     {
         if (!TryUser(out var userId)) return Challenge();
         section = (section ?? "").Trim().ToLowerInvariant();
-        if (section == "hsn") return StatusCode(403, "HSN/SAC editing is not enabled.");
+        if (section != "web") return StatusCode(403, "Only website and media editing is enabled.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
         try
@@ -56,7 +56,7 @@ public sealed class ReportDetailsController : Controller
     {
         if (!TryUser(out var userId)) return Challenge();
         model.Section = (model.Section ?? "").Trim().ToLowerInvariant();
-        if (model.Section == "hsn") return StatusCode(403, "HSN/SAC editing is not enabled.");
+        if (model.Section != "web") return StatusCode(403, "Only website and media editing is enabled.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
         model.ReturnUrl = LocalReturn(model.ReturnUrl, model.DraftId, model.Section);

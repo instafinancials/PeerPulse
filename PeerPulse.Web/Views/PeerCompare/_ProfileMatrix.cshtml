@@ -349,10 +349,10 @@
                                         <div class="space-y-1.5">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="font-bold text-gray-900 dark:text-white">@(p.age)</span>
-                                                <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getAgePercent(p.age)}%")</span>
+                                                <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getAgeBarPercent(p.age))</span>
                                             </div>
                                             <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
-                                                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getAgePercent(p.age)))"></div>
+                                                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getAgeBarPercent(p.age)))"></div>
                                             </div>
                                         </div>
                                     </td>
@@ -420,10 +420,10 @@
                                         <div class="space-y-1.5">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="font-mono font-bold text-brand-primary-blue text-sm dark:text-blue-400">@(Model.formatValue(p.authorisedCapital))</span>
-                                                <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getAuthorisedCapitalPercent(p.authorisedCapital)}%")</span>
+                                                <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getAuthorisedCapitalBarPercent(p.authorisedCapital))</span>
                                             </div>
                                             <div class="h-2 w-full rounded-full bg-blue-100/70 dark:bg-blue-950/80 overflow-hidden">
-                                                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-brand-primary-blue transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getAuthorisedCapitalPercent(p.authorisedCapital)))"></div>
+                                                <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-brand-primary-blue transition-all duration-300" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getAuthorisedCapitalBarPercent(p.authorisedCapital)))"></div>
                                             </div>
                                         </div>
                                     </td>
@@ -444,10 +444,10 @@
                                         <div class="space-y-1.5">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="font-mono font-bold text-emerald-700 text-sm dark:text-emerald-400">@(Model.formatValue(p.paidUpCapital))</span>
-                                                <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getPaidUpCapitalPercent(p.paidUpCapital)}%")</span>
+                                                <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getPaidUpCapitalBarPercent(p.paidUpCapital))</span>
                                             </div>
                                             <div class="h-2 w-full rounded-full bg-emerald-100/70 dark:bg-emerald-950/80 overflow-hidden">
-                                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getPaidUpCapitalPercent(p.paidUpCapital)))"></div>
+                                                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 transition-all duration-300" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getPaidUpCapitalBarPercent(p.paidUpCapital)))"></div>
                                             </div>
                                         </div>
                                     </td>
@@ -468,7 +468,7 @@
                                         <div class="flex items-center gap-2.5">
                                             <span class="font-mono font-bold text-gray-900 dark:text-white">@(p.paidUpRatio)</span>
                                             <div class="h-2 flex-grow-1 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                                                <div class="h-full bg-brand-primary-blue rounded-full" style="@(StaticComparisonViewModel.Width(Math.Min(100, StaticComparisonViewModel.Number(p.paidUpRatio))))"></div>
+                                                <div class="h-full bg-brand-primary-blue rounded-full" data-report-bar style="@(StaticComparisonViewModel.Width(Math.Min(100, StaticComparisonViewModel.Number(p.paidUpRatio))))"></div>
                                             </div>
                                         </div>
                                     </td>
@@ -622,7 +622,9 @@
                     </h4>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
+                        @await Html.PartialAsync("_CompanyTableHeader", Model)
+
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 
                           
@@ -632,7 +634,7 @@
                                 {
                                     <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
                                         <div class="font-mono">@p.nic.code</div>
-                                        @await Html.PartialAsync("_ReportEditLink", new ReportEditLinkModel(Model, p, "industry", "section-industry"))
+
                                     </td>
                                 }
                             </tr>
@@ -722,7 +724,8 @@
                     <p class="mt-1 text-xs text-gray-500">MCA ITC where available; otherwise eight-digit GST HSN codes. Source is shown for each entry.</p>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
+                        @await Html.PartialAsync("_CompanyTableHeader", Model)
                         <tbody>
                             <tr>
                                 <th class="py-3 px-4 w-64 align-top bg-gray-50/50 dark:bg-gray-900/30">Code and description</th>
@@ -734,14 +737,16 @@
                                         {
                                             <span class="text-gray-500">Unavailable</span>
                                         }
-                                        @foreach (var entry in entries)
-                                        {
-                                            <div class="mb-2 rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
-                                                <strong class="font-mono text-brand-primary-blue dark:text-blue-400">@entry.code</strong>
-                                                <span class="ml-2 rounded bg-blue-50 px-2 py-1 text-[10px] text-blue-700 dark:bg-blue-950 dark:text-blue-300">@entry.type</span>
-                                                <p class="mt-1">@StaticComparisonViewModel.Or(entry.description, "Description unavailable")</p>
-                                            </div>
-                                        }
+                                        <div class="pp-product-code-list" data-limit-list aria-label="ITC and eight-digit product codes">
+                                            @foreach (var entry in entries)
+                                            {
+                                                <div class="mb-2 rounded-lg border border-gray-100 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
+                                                    <strong class="font-mono text-brand-primary-blue dark:text-blue-400">@entry.code</strong>
+                                                    <span class="ml-2 rounded bg-blue-50 px-2 py-1 text-[10px] text-blue-700 dark:bg-blue-950 dark:text-blue-300">@entry.type</span>
+                                                    <p class="mt-1">@StaticComparisonViewModel.Or(entry.description, "Description unavailable")</p>
+                                                </div>
+                                            }
+                                        </div>
                                     </td>
                                 }
                             </tr>
@@ -757,7 +762,9 @@
                     </h4>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
+                        @await Html.PartialAsync("_CompanyTableHeader", Model)
+
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 
                           
@@ -783,7 +790,7 @@
                                 {
 
                                     <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700">
-                                        <div class="flex flex-wrap gap-1.5">
+                                        <div class="flex flex-wrap gap-1.5" data-limit-list>
                                             @if (p.gstin_industry.natureOfBusinessActivities.Count == 0)
                                             {
                                                 <span class="text-gray-500 dark:text-gray-400">Unavailable</span>
@@ -803,44 +810,50 @@
                             </tr>
 
                           
-                            <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/50">
-                                <td class="py-3 px-4 w-64 font-semibold text-gray-700 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-900/30 align-top">
-                                    SAC / HSN CODES &amp; DESCRIPTIONS
-                                </td>
+                            <tr>
+                                <th scope="row" class="py-3 px-4 w-64 font-semibold">SAC / HSN codes</th>
                                 @foreach (var p in Model.selectedPeers)
                                 {
-
-                                    <td class="py-3 px-4 border-l border-gray-100 dark:border-gray-700 align-top">
-                                        <div class="space-y-2">
+                                    <td class="py-3 px-4 border-l align-top">
+                                        <div class="pp-code-list" data-limit-list>
                                             @if (Model.GetDistinctHsnEntries(p).Count == 0)
                                             {
-                                                <span class="text-gray-500 dark:text-gray-400">Unavailable</span>
+                                                <span class="pp-ui-help">Unavailable</span>
                                             }
                                             @foreach (var c in Model.GetDistinctHsnEntries(p))
                                             {
+                                                var codeLabel = string.IsNullOrWhiteSpace(c.type) ? "HSN/SAC" : c.type;
+                                                if (!Model.Access.CanViewHsnDetails)
+                                                {
+                                                    <button type="button" class="pp-code-chip" data-report-upgrade data-plan-code="@Model.Access.PlanCode" data-upgrade-feature="@codeLabel @c.code descriptions and GSTIN associations" title="Upgrade to see description and GSTIN associations">
+                                                        @codeLabel @c.code <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    var templateId = "pp-code-" + Guid.NewGuid().ToString("N");
+                                                    <span class="pp-code-entry">
+                                                        <button type="button" class="pp-code-chip" data-hsn-template="@templateId" aria-haspopup="dialog">@codeLabel @c.code</button>
+                                                        <template id="@templateId">
+                                                            <h3>@codeLabel @c.code</h3><p class="pp-ui-help">@p.company</p>
+                                                            <h4>Description</h4><p>@StaticComparisonViewModel.Or(c.description, "Description unavailable")</p>
+                                                            <h4>GSTIN associations</h4>
+                                                            @if (Model.Access.CanViewCompanyIdentifiers)
+                                                            {
+                                                                <p>@StaticComparisonViewModel.Or(c.gstin, "No GSTIN association returned")</p>
+                                                            }
+                                                            else
+                                                            {
 
-                                                <div class="rounded-lg bg-gray-50 p-2 text-[11px] dark:bg-gray-900 border border-gray-100 dark:border-gray-700">
-                                                    <span class="font-mono font-bold text-brand-primary-blue dark:text-blue-400">@c.type @c.code</span>
-                                                    @if (!Model.Access.CanViewCompanyIdentifiers)
-                                                    {
-                                                        @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN associations"))
-                                                    }
-                                                    else if (!string.IsNullOrWhiteSpace(c.gstin))
-                                                    {
-
-                                                        <div class="text-gray-500">GSTIN(s): @c.gstin</div>
-                                                    }
-                                                    <span class="text-gray-400 mx-1">-</span>
-                                                    <span class="text-gray-700 dark:text-gray-300">@StaticComparisonViewModel.Or(c.description, "Description unavailable")</span>
-                                                </div>
-
+                                                                @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN associations"))
+                                                            }
+                                                        </template>
+                                                    </span>
+                                                }
                                             }
-
                                         </div>
                                     </td>
-
                                 }
-
                             </tr>
 
                         </tbody>
@@ -889,7 +902,9 @@
                     </span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
+                        @await Html.PartialAsync("_CompanyTableHeader", Model)
+
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 
                           
@@ -972,7 +987,7 @@
                     <span class="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">All GST registrations returned</span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
                         <thead class="bg-gray-50 dark:bg-gray-900/80">
                             <tr>
                                 <th class="py-3 px-4 w-64 text-gray-700 dark:text-gray-300">GST Portal Records</th>
@@ -991,48 +1006,48 @@
                                 @foreach (var p in Model.selectedPeers)
                                 {
                                     <td class="py-3 px-4 align-top border-l border-gray-100 dark:border-gray-700">
-                                        @if (p.gstAddresses.Count == 0)
-                                        {
-                                            <span class="text-gray-500 dark:text-gray-400">No GST registration records returned.</span>
+                                        @{
+                                            var visibleGst = p.gstAddresses.Where(g => StaticComparisonViewModel.GstDisplayGroup(g.isActive) is not null).ToList();
                                         }
-                                        @foreach (var gst in p.gstAddresses)
-                                        {
-                                            var gstStateText = (gst.isActive ?? "").Trim();
-                                            var gstStateClass = gstStateText.Equals("Active", StringComparison.OrdinalIgnoreCase)
-                                                ? "pp-gst-status-active"
-                                                : gstStateText.Contains("cancel", StringComparison.OrdinalIgnoreCase) || gstStateText.Equals("Inactive", StringComparison.OrdinalIgnoreCase)
-                                                    ? "pp-gst-status-cancelled"
-                                                    : gstStateText.Contains("suspend", StringComparison.OrdinalIgnoreCase)
-                                                        ? "pp-gst-status-suspended" : "pp-gst-status-other";
-                                            <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-                                                <div class="mb-2 flex items-center justify-between gap-2">
-                                                    @if (Model.Access.CanViewCompanyIdentifiers)
-                                                    {
-                                                        <strong class="pp-id-chip pp-gstin-chip">@gst.gstn</strong>
-                                                    }
-                                                    else
-                                                    {
+                                        <div class="pp-gst-address-list" data-limit-list>
+                                            @if (visibleGst.Count == 0)
+                                            {
+                                                <span class="text-gray-500 dark:text-gray-400">No active or inactive GST registrations returned.</span>
+                                            }
+                                            @foreach (var gst in visibleGst)
+                                            {
+                                                var gstStateText = StaticComparisonViewModel.GstDisplayGroup(gst.isActive)!;
+                                                var gstStateClass = gstStateText == "Active" ? "pp-gst-status-active" : "pp-gst-status-cancelled";
+                                                <div class="mb-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                                    <div class="mb-2 flex items-center justify-between gap-2">
+                                                        @if (Model.Access.CanViewCompanyIdentifiers)
+                                                        {
+                                                            <strong class="pp-id-chip pp-gstin-chip">@gst.gstn</strong>
+                                                        }
+                                                        else
+                                                        {
 
-                                                        @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN"))
-                                                    }
-                                                    <span class="pp-gst-status @gstStateClass"><span class="pp-gst-status-dot" aria-hidden="true"></span>@StaticComparisonViewModel.Or(gstStateText, "Unavailable")</span>
+                                                            @await Html.PartialAsync("_ReportLock", new ReportLockModel("GSTIN"))
+                                                        }
+                                                        <span class="pp-gst-status @gstStateClass" title="Source status: @gst.isActive"><span class="pp-gst-status-dot" aria-hidden="true"></span>@StaticComparisonViewModel.Or(gstStateText, "Unavailable")</span>
+                                                    </div>
+                                                    <div class="space-y-1 text-gray-700 dark:text-gray-300">
+                                                        <div>Address type: <strong>@gst.addressType</strong></div>
+                                                        <div>Principal address: <strong>@StaticComparisonViewModel.Or(gst.streetAddress, "—")</strong></div>
+                                                        <div>Locality: <strong>@gst.locality</strong></div>
+                                                        <div class="pp-location-title">Location breakdown</div>
+                                                        <div>City: <strong>@StaticComparisonViewModel.Or(gst.city, "Not provided")</strong></div>
+                                                        <div>District: <strong>@gst.district</strong></div>
+                                                        <div>State: <strong>@gst.state</strong></div>
+                                                        <div>PIN Code: <strong class="font-mono">@gst.pinCode</strong></div>
+                                                        <div>Country: <strong>@gst.country</strong></div>
+                                                        <div>Business type: <strong>@gst.businessType</strong></div>
+                                                        <div>Registration date: <strong>@gst.registrationDate</strong></div>
+                                                        <div>Cancellation date: <strong>@gst.cancellationDate</strong></div>
+                                                    </div>
                                                 </div>
-                                                <div class="space-y-1 text-gray-700 dark:text-gray-300">
-                                                    <div>Address type: <strong>@gst.addressType</strong></div>
-                                                    <div>Principal address: <strong>@StaticComparisonViewModel.Or(gst.streetAddress, "—")</strong></div>
-                                                    <div>Locality: <strong>@gst.locality</strong></div>
-                                                    <div class="pp-location-title">Location breakdown</div>
-                                                    <div>City: <strong>@StaticComparisonViewModel.Or(gst.city, "Not provided")</strong></div>
-                                                    <div>District: <strong>@gst.district</strong></div>
-                                                    <div>State: <strong>@gst.state</strong></div>
-                                                    <div>PIN Code: <strong class="font-mono">@gst.pinCode</strong></div>
-                                                    <div>Country: <strong>@gst.country</strong></div>
-                                                    <div>Business type: <strong>@gst.businessType</strong></div>
-                                                    <div>Registration date: <strong>@gst.registrationDate</strong></div>
-                                                    <div>Cancellation date: <strong>@gst.cancellationDate</strong></div>
-                                                </div>
-                                            </div>
-                                        }
+                                            }
+                                        </div>
                                     </td>
                                 }
                             </tr>
@@ -1062,7 +1077,9 @@
                         </span>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table data-report-matrix="true" class="pp-comparison-table w-full text-left text-xs">
+                            @await Html.PartialAsync("_CompanyTableHeader", Model)
+
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 
                           

@@ -51,9 +51,14 @@ public sealed class ReportSettingsController : Controller
     public Task<IActionResult> SelectionData(CancellationToken ct) =>
         Run(async userId =>
         {
-            var data = await _store.GetSelection(userId, ct);
             var policy = await _policy.GetAsync(userId, ct);
-            return Json(new { data = _policy.FilterSelection(data, policy) });
+            var data = await _store.GetSelection(userId, ct);
+            return Json(new
+            {
+                data = _policy.FilterSelection(data, policy),
+                selectionLimit = Math.Min(policy.PeerLimit, 500),
+                plan = new { planCode = policy.PlanCode, peerLimit = policy.PeerLimit, dailySearchLimit = policy.DailySearchLimit, documentDownloadLimit = policy.DocumentDownloadLimit }
+            });
         }, ct);
 
     [HttpPost("SavePreferences")]
@@ -73,6 +78,9 @@ public sealed class ReportSettingsController : Controller
         Run(async userId =>
         {
             if (value == null || !ModelState.IsValid) return BadRequest(new { message = "Check the selected peers and reload if necessary." });
+            var policy = await _policy.GetAsync(userId, ct);
+            if (value.PeerIds.Length > policy.PeerLimit)
+                return StatusCode(403, new { message = $"Your {policy.PlanCode} plan allows up to {policy.PeerLimit} companies per comparison.", limit = policy.PeerLimit });
             var data = await _store.SaveSelection(userId, value, ct);
             var id = data.GetProperty("id").GetGuid();
             return Json(new { data, reportUrl = Url.Action("Index", "PeerCompare", new { draftId = id }) });
@@ -115,6 +123,21 @@ public sealed class ReportSettingsController : Controller
         catch (OperationCanceledException) { return StatusCode(504, new { message = "The request timed out. Retry shortly." }); }
         catch (SqlException ex) when (ex.Number == -2)
         { return StatusCode(504, new { message = "The database request timed out. Retry shortly." }); }
+        catch (SqlException ex) when (ex.Number is 52702 or 52703 or 52704)
+        {
+            _logger.LogWarning("Report settings plan check failed. SqlNumber={SqlNumber}", ex.Number);
+            return StatusCode(ex.Number == 52703 ? 503 : 403, new
+            {
+                message = ex.Number == 52704
+                ? "Your selection exceeds your current plan's company limit. Deselect companies and try again."
+                : ex.Number == 52702 ? "An active subscription is required." : "Report access settings are not configured. Contact support."
+            });
+        }
+        catch (System.IO.InvalidDataException ex)
+        {
+            _logger.LogError(ex, "Report settings policy contract failed. TraceId={TraceId}", HttpContext.TraceIdentifier);
+            return StatusCode(503, new { message = "Report access settings are not ready. Contact support with this reference.", traceId = HttpContext.TraceIdentifier });
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "ReportSettings request failed. TraceId={TraceId}", HttpContext.TraceIdentifier);

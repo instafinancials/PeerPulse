@@ -179,14 +179,14 @@
                                         <span class="font-mono font-bold text-brand-primary-blue dark:text-blue-300 text-sm">@((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) ? Model.formatValue(Model.getFinancialDataForYear(p)!.totalIncome) : "-"))</span>
                                         @if ((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) && ((Model.getFinancialDataForYear(p)!.totalIncome > 0) == true)))
                                         {
-                                            <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getTotalIncomePercent(p)}%")</span>
+                                            <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getTotalIncomeBarPercent(p))</span>
                                         }
 
                                     </div>
                                     @if ((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) && ((Model.getFinancialDataForYear(p)!.totalIncome > 0) == true)))
                                     {
                                         <div class="h-2 w-full rounded-full bg-blue-100/70 dark:bg-blue-950/80 overflow-hidden">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getTotalIncomePercent(p)))"></div>
+                                            <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 transition-all duration-300" data-report-bar data-report-tone="income" aria-hidden="true" style="@(StaticComparisonViewModel.Width(Model.getTotalIncomeBarPercent(p)))"></div>
                                         </div>
                                     }
 
@@ -271,14 +271,14 @@
                                         <span class="font-mono font-extrabold text-sm @(((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) && ((Model.getFinancialDataForYear(p)!.profitAfterTax < 0) == true)) ? "text-red-600 dark:text-red-400" : "text-emerald-700 dark:text-emerald-300"))">@((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) ? Model.formatValue(Model.getFinancialDataForYear(p)!.profitAfterTax) : "-"))</span>
                                         @if ((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) && ((Model.getFinancialDataForYear(p)!.profitAfterTax != null) == true) && ((Model.getFinancialDataForYear(p)!.profitAfterTax != null) == true)))
                                         {
-                                            <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getNetProfitPercent(p)}%")</span>
+                                            <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getNetProfitBarPercent(p))</span>
                                         }
 
                                     </div>
                                     @if ((StaticComparisonViewModel.Truthy(Model.getFinancialDataForYear(p)) && ((Model.getFinancialDataForYear(p)!.profitAfterTax != null) == true) && ((Model.getFinancialDataForYear(p)!.profitAfterTax != null) == true) && ((Math.Abs(Model.getFinancialDataForYear(p)?.profitAfterTax ?? 0m) > 0) == true)))
                                     {
                                         <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-700/80 overflow-hidden">
-                                            <div class="h-full rounded-full transition-all duration-300 @((((Model.getFinancialDataForYear(p)!.profitAfterTax >= 0) == true) ? "bg-gradient-to-r from-emerald-500 to-teal-600" : "bg-gradient-to-r from-rose-500 to-red-600"))" style="@(StaticComparisonViewModel.Width(Model.getNetProfitPercent(p)))"></div>
+                                            <div class="h-full rounded-full transition-all duration-300 @((((Model.getFinancialDataForYear(p)!.profitAfterTax >= 0) == true) ? "bg-gradient-to-r from-emerald-500 to-teal-600" : "bg-gradient-to-r from-rose-500 to-red-600"))" data-report-bar data-report-tone="@(Model.getFinancialDataForYear(p)!.profitAfterTax >= 0 ? "positive" : "negative")" aria-hidden="true" style="@(StaticComparisonViewModel.Width(Model.getNetProfitBarPercent(p)))"></div>
                                         </div>
                                     }
 

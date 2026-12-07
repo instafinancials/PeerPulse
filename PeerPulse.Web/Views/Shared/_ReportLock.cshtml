@@ -1,11 +1,20 @@
-@model PeerPulse.Web.Models.Subscriptions.ReportLockModel
+@model global::PeerPulse.Web.Models.Subscriptions.ReportLockModel
 @{
-    var code=ViewData["ReportPlanCode"]?.ToString()??"";
-    var starter=code.Equals("STARTER",StringComparison.OrdinalIgnoreCase);
-    var name=code.ToUpperInvariant() switch {"STARTER"=>"Starter","GROWTH" or "GROWTH_STRATEGY"=>"Growth","CORPORATE"=>"Corporate",_=>"your plan"};
+    var code = ViewData["ReportPlanCode"]?.ToString() ?? "";
+    var starter = code.Equals("STARTER", StringComparison.OrdinalIgnoreCase);
+    var name = code.ToUpperInvariant() switch
+    {
+        "STARTER" => "Starter",
+        "GROWTH" or "GROWTH_STRATEGY" => "Growth",
+        "CORPORATE" => "Corporate",
+        _ => "your plan"
+    };
 }
 <span class="pp-field-lock" title="@Model.Label is locked on @name">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
-    <span>Locked on @name</span>
-    <button type="button" class="pp-field-upgrade no-print" data-report-upgrade data-plan-code="@code" data-upgrade-feature="@Model.Label">@(starter?"Upgrade to Growth":"View access options")</button>
+    <span class="pp-field-lock-status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+        <span>Locked on @name</span>
+    </span>
+    <button type="button" class="pp-field-upgrade no-print" data-report-upgrade data-plan-code="@code" data-upgrade-feature="@Model.Label">@(starter ? "Upgrade to Growth" : "View access options")</button>
 </span>
+

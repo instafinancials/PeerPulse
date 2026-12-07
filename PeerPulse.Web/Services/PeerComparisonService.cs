@@ -37,6 +37,7 @@ public sealed class PeerComparisonService : IPeerComparisonService
     public async Task<ComparisonSelectionDto> GetSelectionAsync(int instaUserId, Guid draftId, CancellationToken cancellationToken)
     {
         Validate(instaUserId, draftId);
+        await _policy.AssertSelectionAsync(instaUserId, draftId, cancellationToken);
         var timer = Stopwatch.StartNew();
         using var scope = _logger.BeginScope(new Dictionary<string, object?>
         {
@@ -115,6 +116,7 @@ public sealed class PeerComparisonService : IPeerComparisonService
         try
         {
             var policy = await _policy.GetAsync(instaUserId, cancellationToken);
+            await _policy.AssertSelectionAsync(instaUserId, draftId, cancellationToken);
             return await WithConnectionAsync(_options.DispatchProcedure, async connection =>
             {
                 // Only stored-procedure calls. SQL owns authorization and CIN/LLPIN routing.
