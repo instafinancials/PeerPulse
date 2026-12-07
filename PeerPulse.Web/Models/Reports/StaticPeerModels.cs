@@ -83,29 +83,40 @@ public sealed class StaticPeerBalanceSheetFilingsItem : StaticPeerFilingItem { }
 public sealed class StaticPeerAnnualReturnFilingsItem : StaticPeerFilingItem { }
 public sealed class StaticDirectorCompany
 {
-    public string cin { get; set; } = ""; public string name { get; set; } = ""; public string status { get; set; } = "";
-    public string balanceSheetDate { get; set; } = ""; public string incorporated { get; set; } = ""; public string state { get; set; } = "";
-    public string designation { get; set; } = ""; public string appointment { get; set; } = ""; public string cessation { get; set; } = "";
+    public string cin { get; set; } = "";
+    public string name { get; set; } = "";
+    public string status { get; set; } = "";
+    public string balanceSheetDate { get; set; } = "";
+    public string incorporated { get; set; } = "";
+    public string state { get; set; } = "";
+    public string designation { get; set; } = "";
+    public string appointment { get; set; } = "";
+    public string cessation { get; set; } = "";
     public decimal? paidUpCapital { get; set; }
 }
+
 public sealed class StaticPeerDirectorsItem
 {
-    public List<StaticDirectorCompany> currentCompanies { get; set; } = new();
-    public List<StaticDirectorCompany> pastCompanies { get; set; } = new();
-    public string birthDate { get; set; } = ""; public string pan { get; set; } = ""; public string email { get; set; } = "";
-    public string phone { get; set; } = ""; public string address { get; set; } = ""; public string cessationDate { get; set; } = "";
     public string din { get; set; } = "";
     public string name { get; set; } = "";
     public string designation { get; set; } = "";
     public string appointmentDate { get; set; } = "";
+    public string cessationDate { get; set; } = "";
     public decimal? durationYears { get; set; }
     public decimal? currentDirectorships { get; set; }
     public decimal? pastDirectorships { get; set; }
-    public string disqualificationStatus { get; set; } = "";
     public bool isDisqualified { get; set; }
-    public string deactivationStatus { get; set; } = "";
+    public string disqualificationStatus { get; set; } = "";
     public bool isDeactivated { get; set; }
+    public string deactivationStatus { get; set; } = "";
     public string profileUrl { get; set; } = "";
+    public string birthDate { get; set; } = "";
+    public string pan { get; set; } = "";
+    public string email { get; set; } = "";
+    public string phone { get; set; } = "";
+    public string address { get; set; } = "";
+    public List<StaticDirectorCompany> currentCompanies { get; set; } = new();
+    public List<StaticDirectorCompany> pastCompanies { get; set; } = new();
 }
 
 public sealed class StaticPeerChargesItem

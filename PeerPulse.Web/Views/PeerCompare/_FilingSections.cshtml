@@ -1,6 +1,7 @@
 @model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
 @using System
 @using System.Linq
+@using System.Globalization
 @using Microsoft.AspNetCore.Mvc.ViewFeatures
 @inject Microsoft.Extensions.Options.IOptions<PeerPulse.Web.Models.Subscriptions.CompanyDocumentOptions> DocumentOptions
 <section id="section-filings" class="mb-10 scroll-mt-24">
@@ -38,7 +39,7 @@
         <section class="pp-filing-panel" aria-labelledby="@(type + "-heading")">
             <div class="pp-filing-panel-heading"><h4 id="@(type + "-heading")">@title</h4><span class="pp-plan-label">MCA filings</span></div>
             <div class="pp-lock-table-wrap">
-                <table class="pp-lock-table pp-filing-table">
+                <table data-report-matrix="true" class="pp-comparison-table pp-lock-table pp-filing-table">
                     <thead>
                         <tr>
                             <th scope="col">Financial year</th>
@@ -65,8 +66,12 @@
                         }
                         @foreach (var year in years)
                         {
+                            var yearLabel = DateTime.TryParseExact(year, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                                DateTimeStyles.None, out var financialYearEnd)
+                                ? financialYearEnd.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)
+                                : year;
                             <tr>
-                                <th scope="row">@(year.Length == 0 ? "Financial year not recorded" : year)</th>
+                                <th scope="row">@(year.Length == 0 ? "Financial year not recorded" : yearLabel)</th>
                                 @foreach (var peer in Model.selectedPeers)
                                 {
                                     var rows = Model.GetFilings(peer, year, type).ToList();
@@ -81,7 +86,7 @@
                                                 <span class="pp-filing-date"><span class="pp-filing-date-check" aria-hidden="true">✓</span> @StaticComparisonViewModel.Or(row.dataOfFilling, "Date not recorded")</span>
                                                 @if (row.documentId is long documentId && Model.DocumentStatuses.TryGetValue(documentId, out var document))
                                                 {
-                                                    @await Html.PartialAsync("_DocumentActions", new global::PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.Source.DraftId, Model.GetEditablePeerId(peer), document), compactActions)
+                                                    @await Html.PartialAsync("~/Views/Shared/_DocumentActions.cshtml", new global::PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.Source.DraftId, Model.GetEditablePeerId(peer), document), compactActions)
                                                 }
                                                 else if (!Model.Access.CanViewFilingDocuments)
                                                 {

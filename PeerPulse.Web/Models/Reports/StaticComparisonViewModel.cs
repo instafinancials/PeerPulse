@@ -19,6 +19,7 @@ public sealed record StaticChargeStats(int openCount, decimal totalOpenAmount,
     decimal avgOpenAmount, decimal avgAgeYears);
 public sealed record StaticEmployeeColumn(StaticPeer peer, string type, string cin);
 public sealed record StaticFilingCell(string status, string label);
+public sealed record StaticDirectorBasicRow(string Name, string Designation, string AppointmentDate);
 
 public sealed class StaticComparisonViewModel
 {
@@ -75,6 +76,14 @@ public sealed class StaticComparisonViewModel
     public StaticReportPreferences preferences { get; }
     public string selectedFinancialYear { get; }
     private readonly Dictionary<string, StaticWeb> _web = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<StaticDirectorBasicRow>> _basicCurrent = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<StaticDirectorBasicRow>> _basicPast = new(StringComparer.Ordinal);
+    public IReadOnlyList<StaticDirectorBasicRow> GetBasicDirectors(StaticPeer peer, bool current)
+    {
+        var source = current ? _basicCurrent : _basicPast;
+        if (source.TryGetValue(peer.id, out var rows)) return rows;
+        return Array.Empty<StaticDirectorBasicRow>();
+    }
     private readonly DateTime _today = DateTime.UtcNow.Date;
 
     public StaticComparisonViewModel(ComparisonPageViewModel source,
@@ -242,6 +251,14 @@ public sealed class StaticComparisonViewModel
                     source = S(filing, "source")
                 });
             }
+            var basics = P(summary, "DirectorBasicSummary");
+            foreach (var current in new[] { true, false })
+            {
+                var basicRows = A(basics, current ? "Current" : "Past")
+                    .Select(d => new StaticDirectorBasicRow(S(d, "DirectorName"), S(d, "DirectorDesignation"), DateText(S(d, "DirectorDateOfAppnt"))))
+                    .Distinct().ToList();
+                (current ? _basicCurrent : _basicPast)[p.id] = basicRows;
+            }
             var ds = P(summary, "DirectorSignatoryMasterSummary");
             foreach (var d in A(P(ds, "DirectorCurrentMasterSummary"), "Director")) p.directors.Add(MapDirector(d, p, ds, true));
             foreach (var d in A(P(ds, "DirectorPastMasterSummary"), "Director")) p.pastDirectors.Add(MapDirector(d, p, ds, false));
@@ -367,7 +384,7 @@ public sealed class StaticComparisonViewModel
                 peer.nic.industryDescription = Or(v.IndustryDescription, "—");
                 peer.nic.detailedDescription = Or(v.DetailedDescription, "—");
             }
-            if (edit.Section == "hsn" && Access.CanViewCompanyIdentifiers)
+            if (edit.Section == "hsn" && Access.CanViewCompanyIdentifiers && Access.CanViewHsnDetails)
             {
                 peer.gstin_industry.natureOfCoreBusinessActivity = Or(v.CoreBusinessActivity, "Unavailable");
                 peer.gstin_industry.natureOfBusinessActivities = (v.BusinessActivities ?? "")
@@ -657,6 +674,13 @@ public sealed class StaticComparisonViewModel
         "" => "Status unavailable",
         _ => raw
     };
+    public static string? GstDisplayGroup(string? raw)
+    {
+        var status = (raw ?? "").Trim().ToUpperInvariant();
+        if (status is "ACTIVE" or "ACT") return "Active";
+        if (status is "INACTIVE" or "INACT" || status.Contains("CANCEL") || status.Contains("SUSPEND")) return "Inactive";
+        return null; // Not migrated, unknown and unclassified records are excluded here.
+    }
     private static string GstStatus(string raw) => raw.Trim().ToUpperInvariant() switch
     {
         "ACT" or "ACTIVE" => "Active",
@@ -726,7 +750,20 @@ public sealed class StaticComparisonViewModel
             ? u.AbsoluteUri : "";
     }
     public static string DisplayHost(string url) => Regex.Replace(url, "^https?://", "", RegexOptions.IgnoreCase);
-    public static string Width(decimal? percent) => "width: " + Math.Clamp(percent ?? 0, 0, 100).ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    // Preserve small positive percentages; a 2px marker makes them visible without a false percentage floor.
+    public static string Width(decimal? percent)
+    {
+        var value = Math.Clamp(percent ?? 0m, 0m, 100m);
+        return "width: " + value.ToString("0.######", CultureInfo.InvariantCulture) + "%;" + (value > 0 ? " min-width: 2px;" : "");
+    }
+    public static decimal BarPercent(decimal? value, decimal maximum) =>
+        value is > 0 && maximum > 0 ? Math.Clamp(value.Value / maximum, 0m, 1m) * 100m : 0m;
+    public static string PercentageText(decimal? percent)
+    {
+        var value = Math.Clamp(percent ?? 0m, 0m, 100m);
+        return value > 0m && value < 0.01m ? "<0.01%" : value.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+    }
+
     public static bool Truthy(object? v) => v switch
     {
         null => false,
@@ -766,9 +803,10 @@ public sealed class StaticComparisonViewModel
     }
     private static int Percent(decimal? value, decimal max, int minimum, bool zeroIsEmpty = false)
     {
-        var n = value ?? 0;
-        if (zeroIsEmpty && n <= 0) return 0;
-        return (int)Math.Clamp(Math.Floor(n / Math.Max(max, 1) * 100 + .5m), minimum, 100);
+        // Legacy parameters are retained for callers; zero/missing data has no bar.
+        _ = minimum; _ = zeroIsEmpty;
+        if (!value.HasValue || value.Value <= 0 || max <= 0) return 0;
+        return (int)Math.Round(Math.Clamp(value.Value / max, 0m, 1m) * 100m, 0, MidpointRounding.AwayFromZero);
     }
     public int getAgePercent(string age) => Percent(Number(age), selectedPeers.Select(p => Number(p.age)).DefaultIfEmpty(1).Max(), 8);
     public int getAuthorisedCapitalPercent(decimal? n) => Percent(n, selectedPeers.Select(p => p.authorisedCapital ?? 0).DefaultIfEmpty(1).Max(), 6);
@@ -869,6 +907,22 @@ public sealed class StaticComparisonViewModel
         return f?.netWorth is > 0 && f.profitAfterTax is not null
             ? Math.Round(100 * f.profitAfterTax.Value / f.netWorth.Value, 1) : null;
     }
+    public decimal getAgeBarPercent(string age) => BarPercent(Number(age), selectedPeers.Select(p => Number(p.age)).DefaultIfEmpty(0m).Max());
+    public decimal getAuthorisedCapitalBarPercent(decimal? value) => BarPercent(value, selectedPeers.Select(p => p.authorisedCapital ?? 0m).DefaultIfEmpty(0m).Max());
+    public decimal getPaidUpCapitalBarPercent(decimal? value) => BarPercent(value, selectedPeers.Select(p => p.paidUpCapital ?? 0m).DefaultIfEmpty(0m).Max());
+    public decimal getDirectorCountBarPercent(int value) => BarPercent(value, selectedPeers.Select(p => p.directors.Count).DefaultIfEmpty(0).Max());
+    public decimal getDurationBarPercent(decimal? value) => BarPercent(value, selectedPeers.SelectMany(p => p.directors).Select(d => d.durationYears ?? 0m).DefaultIfEmpty(0m).Max());
+    public decimal getTotalChargeBarPercent(decimal value) => BarPercent(value, selectedPeers.Select(p => getChargeStats(p).totalOpenAmount).DefaultIfEmpty(0m).Max());
+    public decimal getAvgChargeBarPercent(decimal value) => BarPercent(value, selectedPeers.Select(p => getChargeStats(p).avgOpenAmount).DefaultIfEmpty(0m).Max());
+    public decimal getChargeAgeBarPercent(decimal value) => BarPercent(value, selectedPeers.Select(p => getChargeStats(p).avgAgeYears).DefaultIfEmpty(0m).Max());
+    public decimal getTotalIncomeBarPercent(StaticPeer p) => BarPercent(getFinancialDataForYear(p)?.totalIncome,
+        selectedPeers.Select(x => getFinancialDataForYear(x)?.totalIncome ?? 0m).DefaultIfEmpty(0m).Max());
+    public decimal getNetProfitBarPercent(StaticPeer p) => BarPercent(Math.Abs(getFinancialDataForYear(p)?.profitAfterTax ?? 0m),
+        selectedPeers.Select(x => Math.Abs(getFinancialDataForYear(x)?.profitAfterTax ?? 0m)).DefaultIfEmpty(0m).Max());
+    public decimal getEmployeeCountBarPercent(decimal value) => BarPercent(value,
+        selectedPeers.Select(getLatestEmployeeCount).DefaultIfEmpty(0m).Max());
+    public decimal getRevenuePerEmployeeBarPercent(decimal value) => BarPercent(value,
+        selectedPeers.Select(getRevenuePerEmployee).DefaultIfEmpty(0m).Max());
     public int getTotalIncomePercent(StaticPeer p) => Percent(getFinancialDataForYear(p)?.totalIncome,
         selectedPeers.Select(x => getFinancialDataForYear(x)?.totalIncome ?? 0).DefaultIfEmpty(1).Max(), 6, true);
     public int getNetProfitPercent(StaticPeer p) => Percent(Math.Abs(getFinancialDataForYear(p)?.profitAfterTax ?? 0),

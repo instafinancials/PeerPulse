@@ -1,32 +1,12 @@
 ﻿@inject Microsoft.Extensions.Options.IOptions<PeerPulse.Web.Models.Subscriptions.CompanyDocumentOptions> DocumentOptions
-
 @{
-    var configuredUrl = DocumentOptions.Value.PurchaseUrl;
-
-    var purchaseUrl = Url.IsLocalUrl(configuredUrl)
-        ? configuredUrl
-        : "/Account/Settings";
+    var purchaseUrl = Url.IsLocalUrl(DocumentOptions.Value.PurchaseUrl) ? DocumentOptions.Value.PurchaseUrl : "/Account/Settings";
 }
-
-<dialog id="pp-report-buy-dialog"
-        class="pp-buy-dialog"
-        data-purchase-url="@purchaseUrl"
-        aria-labelledby="pp-buy-title">
-
+<dialog id="pp-report-buy-dialog" class="pp-buy-dialog" data-purchase-url="@purchaseUrl" aria-labelledby="pp-buy-title">
     <h2 id="pp-buy-title">Unlock access</h2>
-
-    <p id="pp-buy-message">
-        This item is locked by your plan.
-        Open account settings to upgrade or purchase access.
-    </p>
-
+    <p id="pp-buy-message">This item is locked by your plan. Open account settings to upgrade or purchase access.</p>
     <div class="pp-buy-actions">
-        <button type="button" data-close-buy>
-            Close
-        </button>
-
-        <a href="@purchaseUrl">
-            Open account settings
-        </a>
+        <button type="button" data-close-buy>Close</button>
+        <a href="@purchaseUrl">Open account settings</a>
     </div>
 </dialog>

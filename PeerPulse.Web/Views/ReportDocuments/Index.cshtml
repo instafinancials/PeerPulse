@@ -42,7 +42,7 @@
                         }else
                         {
 
-                            @await Html.PartialAsync("_ReportLock", new PeerPulse.Web.Models.Subscriptions.ReportLockModel("Filing date"))
+                                @await Html.PartialAsync("_ReportLock", new PeerPulse.Web.Models.Subscriptions.ReportLockModel("Filing date"))
                         }
                     </td>
                     <td class="p-3">@if(doc.CanViewFilingStatus){
@@ -53,7 +53,7 @@
                         @await Html.PartialAsync("_ReportLock", new PeerPulse.Web.Models.Subscriptions.ReportLockModel("Financial year"))
                     }
                 </td>
-                <td class="p-3">@await Html.PartialAsync("_DocumentActions", new PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.DraftId, Model.PeerId, doc))</td>
+                        <td class="p-3">@await Html.PartialAsync("~/Views/Shared/_DocumentActions.cshtml", new PeerPulse.Web.Models.Subscriptions.DocumentActionsModel(Model.DraftId, Model.PeerId, doc))</td>
             </tr>
         }
     </tbody>

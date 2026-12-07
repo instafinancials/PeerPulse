@@ -1,0 +1,28 @@
+@model global::PeerPulse.Web.Models.Reports.StaticComparisonViewModel
+@using System
+@using System.Linq
+@using System.Globalization
+<section id="section-comparison" class="pp-charts-section">
+    <h3 class="pp-section-heading">Company comparison</h3>
+    <p class="pp-ui-help">Capital values use the selected currency and scale. Bars compare companies on this page.</p>
+    <div class="pp-chart-lane">
+    @foreach (var paid in new[] { true, false })
+    {
+        var maximum = Model.selectedPeers.Select(p => (paid ? p.paidUpCapital : p.authorisedCapital) ?? 0m).DefaultIfEmpty(0m).Max();
+        <section class="pp-chart-panel"><h4>@(paid ? "Paid-up capital" : "Authorised capital")</h4>
+        <div data-limit-list>
+        @foreach (var peer in Model.selectedPeers)
+        {
+            var amount = paid ? peer.paidUpCapital : peer.authorisedCapital;
+            var percent = amount.HasValue && maximum > 0 ? Math.Clamp(amount.Value / maximum * 100m,0m,100m) : 0m;
+            <div class="pp-chart-row">
+                <div class="pp-chart-label"><span>@peer.company</span><strong>@(amount.HasValue ? Model.formatValue(amount.Value) : "Unavailable")</strong></div>
+                <div class="pp-bar-track" role="img" aria-label="@peer.company: @(amount.HasValue ? Model.formatValue(amount.Value) : "Unavailable")">
+                    <span class="pp-bar-fill" data-report-bar style="width: @(percent.ToString("0.##",CultureInfo.InvariantCulture))%;"></span>
+                </div>
+            </div>
+        }
+        </div></section>
+    }
+    </div>
+</section>

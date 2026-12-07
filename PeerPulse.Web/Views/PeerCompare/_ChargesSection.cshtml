@@ -106,10 +106,10 @@
                                     <div class="space-y-1.5">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="font-mono font-bold text-amber-800 dark:text-amber-300 text-sm">@(Model.formatValue(Model.getChargeStats(p).totalOpenAmount))</span>
-                                            <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getTotalChargePercent(Model.getChargeStats(p).totalOpenAmount)}%")</span>
+                                            <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getTotalChargeBarPercent(Model.getChargeStats(p).totalOpenAmount))</span>
                                         </div>
                                         <div class="h-2 w-full rounded-full bg-amber-100/70 dark:bg-amber-950/80 overflow-hidden">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-600 transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getTotalChargePercent(Model.getChargeStats(p).totalOpenAmount)))"></div>
+                                            <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-600 transition-all duration-300" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getTotalChargeBarPercent(Model.getChargeStats(p).totalOpenAmount)))"></div>
                                         </div>
                                     </div>
                                 </td>
@@ -130,10 +130,10 @@
                                     <div class="space-y-1.5">
                                         <div class="flex items-center justify-between gap-2">
                                             <span class="font-mono font-bold text-gray-900 dark:text-white text-xs">@(Model.formatValue(Model.getChargeStats(p).avgOpenAmount))</span>
-                                            <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getAvgChargePercent(Model.getChargeStats(p).avgOpenAmount)}%")</span>
+                                            <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getAvgChargeBarPercent(Model.getChargeStats(p).avgOpenAmount))</span>
                                         </div>
                                         <div class="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
-                                            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-600 transition-all duration-300" style="@(StaticComparisonViewModel.Width(Model.getAvgChargePercent(Model.getChargeStats(p).avgOpenAmount)))"></div>
+                                            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-600 transition-all duration-300" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getAvgChargeBarPercent(Model.getChargeStats(p).avgOpenAmount)))"></div>
                                         </div>
                                     </div>
                                 </td>
@@ -157,10 +157,10 @@
                                         <div class="space-y-1.5">
                                             <div class="flex items-center justify-between gap-2">
                                                 <span class="font-bold text-gray-900 dark:text-white">@($"{Model.getChargeStats(p).avgAgeYears} years")</span>
-                                                <span class="text-[10px] text-gray-400 font-mono">@($"{Model.getChargeAgePercent(Model.getChargeStats(p).avgAgeYears)}%")</span>
+                                                <span class="text-[10px] text-gray-400 font-mono">@StaticComparisonViewModel.PercentageText(Model.getChargeAgeBarPercent(Model.getChargeStats(p).avgAgeYears))</span>
                                             </div>
                                             <div class="h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
-                                                <div class="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-500" style="@(StaticComparisonViewModel.Width(Model.getChargeAgePercent(Model.getChargeStats(p).avgAgeYears)))"></div>
+                                                <div class="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-500" data-report-bar style="@(StaticComparisonViewModel.Width(Model.getChargeAgeBarPercent(Model.getChargeStats(p).avgAgeYears)))"></div>
                                             </div>
                                         </div>
 
@@ -206,11 +206,11 @@
             </div>
 
                 
-            <div class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div class="p-4 pp-company-lane pp-charge-lane flex flex-nowrap gap-5 overflow-x-auto" style="display:flex;flex-wrap:nowrap;gap:20px;overflow-x:auto;max-width:100%;align-items:stretch;" data-company-cards data-company-card-width="420" role="region" aria-label="Charges by company; scroll horizontally" tabindex="0">
                 @foreach (var p in Model.selectedPeers)
                 {
 
-                    <div class="flex flex-col rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+                    <div style="flex:0 0 var(--pp-company-card-width,420px);min-width:var(--pp-company-card-width,420px);max-width:var(--pp-company-card-width,420px);" class="pp-company-panel flex flex-col rounded-xl border border-gray-200 bg-gray-50/40 p-4 dark:border-gray-700 dark:bg-gray-900/40">
 
                       
                         <div class="flex items-center justify-between border-b border-gray-200 pb-3 mb-4 dark:border-gray-700">
